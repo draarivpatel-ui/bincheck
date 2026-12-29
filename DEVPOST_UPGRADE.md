@@ -6,7 +6,7 @@ Paste-ready sections for the Devpost project page. Every number below was copied
 
 ## Inspiration
 
-Seattle and Portland sit a few miles apart on I-5, yet they disagree about glass, greasy pizza boxes, plastic film and yard waste. Guessing ("wish-cycling") jams sorting shafts with plastic film, sends heavy half-full bottles into the paper bale, and puts lithium batteries into trucks that crush them. I wanted a tool that answers "which bin?" for both cities and shows its evidence instead of asking to be trusted.
+Seattle and Portland sit about 175 miles apart on I-5, yet they disagree about glass, greasy pizza boxes, plastic film and yard waste. Guessing ("wish-cycling") jams sorting shafts with plastic film, sends heavy half-full bottles into the paper bale, and puts lithium batteries into trucks that crush them. I wanted a tool that answers "which bin?" for both cities and shows its evidence instead of asking to be trusted.
 
 ## What it does
 

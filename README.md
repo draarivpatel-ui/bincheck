@@ -4,7 +4,7 @@ Seattle and Portland recycling rules engine with GS1 barcode checks, batch CSV i
 
 **Live web app:** [https://aariv.xyz/bincheck/](https://aariv.xyz/bincheck/)
 
-Sorting recycling across neighboring I-5 corridor cities is way more confusing than the little triangle stamp on the bottom of a plastic cup makes it look. A few miles apart on I-5, the rules change between the City of Seattle, WA (Seattle Public Utilities curbside carts, with King County household hazardous waste facilities for drop-offs) and the City of Portland, OR (Bureau of Planning and Sustainability blue recycling cart, separate yellow glass-only bin and green compost bin, with Metro Central and RecycleOn drop-off sites).
+Sorting recycling across Pacific Northwest I-5 corridor cities is way more confusing than the little triangle stamp on the bottom of a plastic cup makes it look. About 175 miles apart on I-5, the rules change between the City of Seattle, WA (Seattle Public Utilities curbside carts, with King County household hazardous waste facilities for drop-offs) and the City of Portland, OR (Bureau of Planning and Sustainability blue recycling cart, separate yellow glass-only bin and green compost bin, with Metro Central and RecycleOn drop-off sites).
 
 When people guess and toss questionable items into their curbside cart ("wish-cycling"), it causes real physical problems at the Material Recovery Facility (MRF):
 

@@ -10,7 +10,7 @@ Which bin for this item, for Seattle and Portland, with the city rule quoted bes
 
 ## Inspiration
 
-Seattle and Portland sit a few miles apart on I-5, and they do not publish the same recycling rules. The same glass jar belongs in the curbside recycling cart in one city and in a separate glass-only bin in the other, and the same greasy pizza box composts in one city while the other recycles it. Faced with that doubt, many people put the item in the recycling cart and hope for the best. Sorting facilities call this wish-cycling. Plastic film wraps around the spinning shafts that separate paper from containers, and a lithium battery crushed in a collection truck can start a fire.
+Seattle and Portland sit about 175 miles apart on I-5, and they do not publish the same recycling rules. The same glass jar belongs in the curbside recycling cart in one city and in a separate glass-only bin in the other, and the same greasy pizza box composts in one city while the other recycles it. Faced with that doubt, many people put the item in the recycling cart and hope for the best. Sorting facilities call this wish-cycling. Plastic film wraps around the spinning shafts that separate paper from containers, and a lithium battery crushed in a collection truck can start a fire.
 
 BinCheck answers one question for both cities, and it shows the rule behind each answer instead of asking to be trusted.
 
