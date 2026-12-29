@@ -1,0 +1,24 @@
+{
+  "name": "bincheck",
+  "version": "1.0.0",
+  "description": "BinCheck: Seattle and Portland municipal recycling rules engine with GS1 barcode checks, batch CSV inspection and a snapshot-anchored calibration benchmark",
+  "type": "module",
+  "main": "src/bincheck-engine.js",
+  "scripts": {
+    "test": "node scripts/run-tests.mjs",
+    "verify:sources": "node scripts/verify-city-sources.js --offline",
+    "verify:live": "node scripts/verify-city-sources.js --live",
+    "benchmark": "node scripts/run-benchmark.js",
+    "reference": "node scripts/run-reference-set.js",
+    "audit": "node scripts/browser-audit.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/draarivpatel-ui/bincheck.git"
+  },
+  "author": "draarivpatel-ui",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

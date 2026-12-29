@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'" />
+  <title>BinCheck | Seattle &amp; Portland Municipal Recycling &amp; Barcode Rules Engine</title>
+  <meta name="description" content="Verify item recyclability across City of Seattle (Seattle Public Utilities / King County) and City of Portland (BPS) ordinances using GS1 UPC barcodes, SPI resin codes #1-#7, and MRF contamination physics." />
+  <meta property="og:title" content="BinCheck | Seattle &amp; Portland Municipal Recycling &amp; Barcode Rules Engine" />
+  <meta property="og:description" content="Verify item recyclability across City of Seattle (Seattle Public Utilities / King County) and City of Portland (BPS) ordinances using GS1 UPC barcodes, SPI resin codes #1-#7, and MRF contamination physics." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://aariv.xyz/bincheck/" />
+  <meta property="og:image" content="https://aariv.xyz/bincheck/docs/og-preview.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="BinCheck inspector with a verified UPC-A barcode for a PET water bottle that is accepted in the curbside cart, the resin code row, its contamination risk score and four more demo item verdicts." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="BinCheck | Seattle &amp; Portland Municipal Recycling &amp; Barcode Rules Engine" />
+  <meta name="twitter:description" content="Verify item recyclability across City of Seattle and City of Portland ordinances using GS1 UPC barcodes, SPI resin codes #1-#7, and MRF contamination physics." />
+  <meta name="twitter:image" content="https://aariv.xyz/bincheck/docs/og-preview.png" />
+  <meta name="twitter:image:alt" content="BinCheck inspector with a verified UPC-A barcode for a PET water bottle that is accepted in the curbside cart, the resin code row, its contamination risk score and four more demo item verdicts." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230E1B16'/%3E%3Cpath d='M16 6L25 22H7L16 6Z' fill='none' stroke='%23047857' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M11 25H21' stroke='%23F5F3EC' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content"><span data-i18n="skip.link">Skip to main content</span></a>
+  <noscript>
+    <div class="noscript-banner" role="alert">
+      <strong>JavaScript Required for Interactive GS1 Barcode &amp; MRF Simulator:</strong> Enable JavaScript to run live GS1 Modulo-10 barcode verification and batch cart scoring. The full Seattle vs. Portland 1-Page Kitchen &amp; Garage Sorting Matrix remains available below.
+    </div>
+  </noscript>
+
+  <header class="site-header no-print">
+    <div class="container header-inner">
+      <div class="brand-corner">
+        <div class="brand-mark-row">
+          <svg class="brand-icon" width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="25" height="25" rx="3" stroke="currentColor" stroke-width="1.75" />
+            <path d="M14 6.5L21.5 19.5H6.5L14 6.5Z" stroke="#047857" stroke-width="2" stroke-linejoin="round" />
+            <path d="M7 22.5H21" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+          </svg>
+          <h1 class="site-title">BinCheck</h1>
+          <span class="spec-index-code tabular" data-i18n-title="rules.chipTitle" title="Date the bundled Seattle and Portland rules snapshot was last checked against the city sites"><span data-i18n="rules.badge">Rules</span> 2026-12-28</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="city-switcher lang-switcher" role="group" aria-label="Language / Idioma">
+          <button type="button" id="lang-en-btn" class="city-btn lang-btn active" data-action="set-language" data-lang="en" aria-pressed="true">
+            <span class="btn-slide-wrap"><span class="btn-slide-text">EN</span></span>
+          </button>
+          <button type="button" id="lang-es-btn" class="city-btn lang-btn" data-action="set-language" data-lang="es" aria-pressed="false">
+            <span class="btn-slide-wrap"><span class="btn-slide-text">ES</span></span>
+          </button>
+        </div>
+        <div class="city-switcher" role="group" data-i18n-aria="group.jurisdiction" aria-label="Jurisdiction mode">
+          <button type="button" class="city-btn active" data-action="set-city" data-city-mode="seattle-wa" aria-pressed="true" aria-keyshortcuts="s">
+            <span class="btn-slide-wrap"><span class="btn-slide-text">Seattle, WA</span></span>
+          </button>
+          <button type="button" class="city-btn" data-action="set-city" data-city-mode="portland-or" aria-pressed="false" aria-keyshortcuts="o">
+            <span class="btn-slide-wrap"><span class="btn-slide-text">Portland, OR</span></span>
+          </button>
+          <button type="button" class="city-btn" data-action="set-city" data-city-mode="compare" aria-pressed="false" aria-keyshortcuts="c">
+            <span class="btn-slide-wrap"><span class="btn-slide-text" data-i18n="city.compare">Side-by-Side Comparison</span></span>
+          </button>
+        </div>
+        <button type="button" id="print-cheatsheet-btn" class="secondary-btn print-trigger-btn" data-action="print-guide" data-i18n-title="header.printGuide" title="Print 1-Page Kitchen Guide">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9V2h12v7" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+          <span data-i18n="header.printGuide">Print 1-Page Kitchen Guide</span>
+        </button>
+      </div>
+    </div>
+    <nav class="container section-nav" data-i18n-aria="nav.sections" aria-label="Page sections">
+      <a class="nav-link" href="#lookup-heading" data-i18n="nav.inspect">Inspect an item</a>
+      <a class="nav-link" href="#batch-csv-heading" data-i18n="nav.batch">Batch CSV</a>
+      <a class="nav-link" href="#municipal-diff-heading" data-i18n="nav.diff">Municipal diff</a>
+      <a class="nav-link" href="#cascade-heading" data-i18n="nav.cascade">Cascade lab</a>
+      <a class="nav-link" href="#audit-heading" data-i18n="nav.audit">Signed audit</a>
+      <a class="nav-link" href="#selftest-heading" data-i18n="nav.selftest">Self-tests</a>
+      <a class="nav-link" href="#benchmark-heading" data-i18n="nav.benchmark">Benchmark</a>
+      <a class="nav-link" href="#cheatsheet-heading" data-i18n="nav.guide">Kitchen guide</a>
+      <button type="button" id="shortcut-help-btn" class="nav-link nav-help" data-action="open-help" aria-haspopup="dialog" aria-keyshortcuts="?"><span data-i18n="nav.shortcuts">Shortcuts</span> <kbd>?</kbd></button>
+      <label class="shortcut-toggle" for="shortcuts-toggle" data-i18n-title="nav.shortcutsTitle" title="Turn the single-letter keyboard shortcuts on or off">
+        <input type="checkbox" id="shortcuts-toggle" checked />
+        <span data-i18n="nav.keyShortcuts">Key shortcuts</span>
+      </label>
+    </nav>
+  </header>
+
+  <main id="main-content" class="container main-layout">
+    <section class="swiss-hero no-print" aria-labelledby="hero-statement-heading">
+      <div class="hero-copy-col">
+        <h2 id="hero-statement-heading" class="hero-display">
+          <span data-i18n="hero.line1">Stop wish-cycling at the curb.</span> <span data-i18n="hero.line2">Verify what actually survives the</span> <em class="serif-accent" data-i18n="hero.accent">optical sorter.</em>
+        </h2>
+        <p class="hero-lead" data-i18n="hero.lead">
+          Crossing the city limit between Seattle (Seattle Public Utilities and the King County household hazardous waste program) and Portland (Bureau of Planning and Sustainability and the Metro drop-off network) changes which plastics, glass, and food-soiled paper are accepted. Inspect any product by GS1 barcode, SPI polymer stamp, or physical contamination state before it jams a star-screen shaft.
+        </p>
+        <p class="hero-evidence" id="hero-reference-line"></p>
+        <dl class="spec-telemetry-strip">
+          <div class="telemetry-cell">
+            <dt data-i18n="stats.catalog">Demo barcode catalog</dt>
+            <dd class="tabular" id="stat-barcodes">28 GS1 codes</dd>
+          </div>
+          <div class="telemetry-cell">
+            <dt data-i18n="stats.resin">Polymer Mold Codes</dt>
+            <dd class="tabular">#1 - #7 SPI</dd>
+          </div>
+          <div class="telemetry-cell">
+            <dt data-i18n="stats.materials">Material Profiles</dt>
+            <dd class="tabular" id="stat-materials">17 Streams</dd>
+          </div>
+          <div class="telemetry-cell">
+            <dt data-i18n="stats.cities">Ordinance Jurisdictions</dt>
+            <dd class="tabular" id="stat-cities">2 Cities</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="hero-schematic-col">
+        <div class="schematic-frame" id="hero-media-frame">
+          <img
+            src="./img/hero-materials.png"
+            alt="Municipal material specification overview showing PET bottles, HDPE jugs, corrugated cardboard, and SPI resin stamps"
+            data-i18n-alt="hero.imgAlt"
+            class="hero-plate-img"
+          />
+          <div class="schematic-svg-plate" aria-hidden="true">
+            <svg viewBox="0 0 460 210" class="mrf-blueprint-svg" fill="none">
+              <rect x="8" y="8" width="444" height="194" rx="4" stroke="#CEC9B8" stroke-width="1" stroke-dasharray="3 3" />
+              <!-- Conveyor & Star-Screen -->
+              <line x1="28" y1="138" x2="255" y2="138" stroke="#0E1B16" stroke-width="2" />
+              <circle cx="56" cy="154" r="12" stroke="#0E1B16" stroke-width="1.75" />
+              <circle cx="56" cy="154" r="3" fill="#0E1B16" />
+              <circle cx="116" cy="154" r="12" stroke="#0E1B16" stroke-width="1.75" />
+              <circle cx="116" cy="154" r="3" fill="#0E1B16" />
+              <circle cx="176" cy="154" r="12" stroke="#0E1B16" stroke-width="1.75" />
+              <circle cx="176" cy="154" r="3" fill="#0E1B16" />
+              <circle cx="236" cy="154" r="12" stroke="#0E1B16" stroke-width="1.75" />
+              <circle cx="236" cy="154" r="3" fill="#0E1B16" />
+              <!-- NIR Sensor Head -->
+              <rect x="196" y="24" width="68" height="28" rx="3" fill="#0E1B16" />
+              <text x="230" y="42" fill="#F5F3EC" font-family="ui-monospace, Menlo, monospace" font-size="9.5" text-anchor="middle">NIR SENSOR</text>
+              <!-- Optical Scan Cone -->
+              <path d="M212 52L188 134H266L248 52Z" fill="#047857" fill-opacity="0.12" />
+              <line x1="215" y1="52" x2="195" y2="134" stroke="#047857" stroke-width="1.5" stroke-dasharray="4 3" />
+              <line x1="245" y1="52" x2="262" y2="134" stroke="#047857" stroke-width="1.5" stroke-dasharray="4 3" />
+              <!-- Air Classification Jet &Accepted Trajectory -->
+              <rect x="268" y="130" width="22" height="14" rx="2" fill="#047857" />
+              <path d="M262 122C298 86 352 74 412 96" stroke="#047857" stroke-width="2.25" stroke-linecap="round" />
+              <polygon points="414,97 404,90 407,101" fill="#047857" />
+              <!-- Rejected Heavy / Tangler Drop Trajectory -->
+              <path d="M258 138C284 146 306 168 320 190" stroke="#DC2626" stroke-width="1.75" stroke-dasharray="4 3" />
+              <!-- Accepted Bin -->
+              <rect x="366" y="108" width="72" height="78" rx="3" fill="#D1FAE5" stroke="#047857" stroke-width="1.75" />
+              <text x="402" y="136" fill="#065F46" font-family="ui-monospace, Menlo, monospace" font-weight="700" font-size="10" text-anchor="middle">#1 #2 #5</text>
+              <text x="402" y="152" fill="#0E1B16" font-family="system-ui, sans-serif" font-weight="600" font-size="9.5" text-anchor="middle">BALE CHUTE</text>
+              <text x="402" y="168" fill="#047857" font-family="ui-monospace, Menlo, monospace" font-size="8.5" text-anchor="middle">AIR EJECTED</text>
+              <!-- Item Blocks on Belt -->
+              <rect x="78" y="110" width="34" height="24" rx="2" fill="#D1FAE5" stroke="#047857" stroke-width="1.5" />
+              <text x="95" y="126" fill="#065F46" font-family="ui-monospace, Menlo, monospace" font-weight="700" font-size="9.5" text-anchor="middle">#1 PET</text>
+              <rect x="140" y="114" width="38" height="20" rx="2" fill="#FEE2E2" stroke="#DC2626" stroke-width="1.5" />
+              <text x="159" y="128" fill="#DC2626" font-family="ui-monospace, Menlo, monospace" font-weight="700" font-size="9" text-anchor="middle">#4 FILM</text>
+              <text x="44" y="186" fill="#3D5249" font-family="ui-monospace, Menlo, monospace" font-size="9">STAR-SCREEN SHAFTS (TANGLER ZONE)</text>
+            </svg>
+          </div>
+          <div class="schematic-foot-bar">
+            <span>Seattle Public Utilities (SPU)</span>
+            <span>Portland Bureau of Planning and Sustainability (BPS)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guided-rail card no-print" aria-labelledby="guided-heading">
+      <h2 id="guided-heading" data-i18n="guided.heading">Try it in four clicks</h2>
+      <div class="guided-grid">
+        <button type="button" class="guided-card" data-action="guided-demo" data-guided="city-flip">
+          <span class="guided-step tabular">1</span>
+          <span class="guided-name" data-i18n="guided.cityFlip.name">Watch a city line flip the verdict</span>
+          <span class="guided-desc" data-i18n="guided.cityFlip.desc">The same glass jar rides loose in the recycling cart in Seattle but goes to the separate yellow glass-only bin in Portland.</span>
+        </button>
+        <button type="button" class="guided-card" data-action="guided-demo" data-guided="contamination-trap">
+          <span class="guided-step tabular">2</span>
+          <span class="guided-name" data-i18n="guided.trap.name">Load a contamination trap</span>
+          <span class="guided-desc" data-i18n="guided.trap.desc">One lithium battery inside 30 clean bottles shows why the average hides the hazard.</span>
+        </button>
+        <button type="button" class="guided-card" data-action="guided-demo" data-guided="csv-audit">
+          <span class="guided-step tabular">3</span>
+          <span class="guided-name" data-i18n="guided.csv.name">Audit a synthetic household CSV</span>
+          <span class="guided-desc" data-i18n="guided.csv.desc">Nine illustrative rows scored per city, with the share that is cart-eligible.</span>
+        </button>
+        <button type="button" class="guided-card" data-action="guided-demo" data-guided="reference-check">
+          <span class="guided-step tabular">4</span>
+          <span class="guided-name" data-i18n="guided.reference.name">Check 60 everyday items against both city guides</span>
+          <span class="guided-desc" data-i18n="guided.reference.desc">Each expected bin is anchored to the published rules. Compare the engine with a rule that trusts the resin stamp alone.</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="demo-bar card no-print" aria-labelledby="quick-demo-heading">
+      <div class="demo-header">
+        <h2 id="quick-demo-heading" data-i18n="search.heading">Find any item</h2>
+        <span id="search-count" class="mono-tag tabular" aria-live="polite">45 items</span>
+      </div>
+      <div class="search-box" role="search">
+        <label for="item-search" class="sr-only" data-i18n="search.srLabel">Search the demo catalog and material categories</label>
+        <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="item-search" type="search" class="search-input" data-i18n-ph="search.placeholder" placeholder="Type glass, pizza, battery, foam, salsa jar..." autocomplete="off" spellcheck="false" aria-controls="search-results" aria-describedby="search-count" />
+      </div>
+      <div id="search-results" class="search-results"></div>
+      <h3 class="demo-subheading" data-i18n="demo.subheading">Or try a common item</h3>
+      <div class="demo-buttons">
+        <button type="button" class="demo-pill" data-action="demo" data-demo="pet-bottle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v3l3 4v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9l3-4V2z"/><line x1="7" y1="13" x2="17" y2="13"/></svg>
+          <span data-i18n="demo.pet">Try #1 PET Water Bottle</span>
+        </button>
+        <button type="button" class="demo-pill" data-action="demo" data-demo="pizza-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          <span data-i18n="demo.pizza">Try Greasy Pizza Box</span>
+        </button>
+        <button type="button" class="demo-pill" data-action="demo" data-demo="glass-jar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="3" rx="1"/><path d="M7 6h10l1 4v9a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-9l1-4z"/></svg>
+          <span data-i18n="demo.glass">Try Glass Jar (Seattle vs Portland)</span>
+        </button>
+        <button type="button" class="demo-pill" data-action="demo" data-demo="plastic-bag">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          <span data-i18n="demo.bag">Try Plastic Grocery Bag</span>
+        </button>
+        <button type="button" class="demo-pill" data-action="demo" data-demo="lithium-battery">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><polyline points="11 10 8 12 12 12 9 14"/></svg>
+          <span data-i18n="demo.battery">Try Lithium Battery</span>
+        </button>
+        <button type="button" class="demo-pill" data-action="demo" data-demo="styrofoam">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14l-1.5 15a2 2 0 0 1-2 1.8H8.5a2 2 0 0 1-2-1.8L5 4z"/><line x1="3" y1="4" x2="21" y2="4"/></svg>
+          <span data-i18n="demo.foam">Try #6 Styrofoam Cup</span>
+        </button>
+        <button type="button" class="demo-pill" data-action="demo" data-demo="yard-waste">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+          <span data-i18n="demo.yard">Try Yard Trimmings Bag</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="workspace-grid no-print">
+      <section class="card controls-panel" aria-labelledby="lookup-heading">
+        <div class="panel-heading-bar">
+          <h2 id="lookup-heading" data-i18n="panel.inspector">Barcode, Resin Code &amp; Material Inspector</h2>
+          <span class="mono-tag tabular">GS1 MOD-10</span>
+        </div>
+
+        <div class="control-group barcode-scanner-deck" id="scanner-deck">
+          <div class="scanner-laser-line" id="scanner-laser-line" aria-hidden="true"></div>
+          <label for="barcode-input" class="field-label" data-i18n="field.barcode">GS1 Barcode Lookup (UPC-A 12-Digit or EAN-13)</label>
+          <div class="barcode-row">
+            <div class="barcode-input-wrap">
+              <svg class="barcode-prefix-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                <path d="M3 5v14M7 5v14M10 5v14M14 5v14M18 5v14M21 5v14" />
+              </svg>
+              <input
+                id="barcode-input"
+                type="text"
+                inputmode="numeric"
+                placeholder="e.g. 041220576463 (Crystal Geyser Spring Water)"
+                data-i18n-ph="barcode.placeholder"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                maxlength="40"
+                enterkeyhint="search"
+                aria-describedby="barcode-status barcode-math-strip" aria-keyshortcuts="/"
+                aria-invalid="false"
+                class="tabular"
+              />
+            </div>
+            <button type="button" id="barcode-scan-btn" class="primary-btn" data-action="commit-barcode">
+              <span class="btn-slide-wrap"><span class="btn-slide-text" data-i18n="btn.verifyUpc">Verify UPC</span></span>
+            </button>
+            <button type="button" id="camera-scan-btn" class="secondary-btn" data-action="camera-start" data-i18n-title="camera.title" title="Scan barcode with device camera">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <span data-i18n="btn.cameraScan">Camera Scan</span>
+            </button>
+          </div>
+          <div id="barcode-status" class="barcode-status tabular" role="status" aria-live="polite"></div>
+          <div id="barcode-math-strip" class="barcode-math-strip tabular"></div>
+          <div id="camera-preview-wrap" class="camera-preview-wrap hidden">
+            <video id="camera-video" playsinline muted></video>
+            <button type="button" id="camera-close-btn" class="secondary-btn" data-action="camera-stop" data-i18n="btn.cameraStop">Stop Camera</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="catalog-select" class="field-label"><span data-i18n="catalog.label">Or pick from the demo catalog</span> <span class="data-badge is-demo" data-i18n-title="catalog.badgeTitle" title="Every code passes the GS1 check digit. Product pairings are illustrative, not scanned from shelves."><span data-i18n="catalog.badge">Demo data</span></span></label>
+          <select id="catalog-select" class="select-input tabular">
+            <option value="" data-i18n="catalog.choose">Choose a catalog barcode</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <span class="field-label" data-i18n="resin.label">SPI Plastic Resin Identification Code (#1 to #7)</span>
+          <div class="resin-grid" role="group" data-i18n-aria="resin.groupAria" aria-label="SPI Resin Codes">
+            <button type="button" class="resin-btn active" data-action="select-resin" data-resin="1" aria-pressed="true">
+              <svg class="resin-triangle-svg" width="28" height="26" viewBox="0 0 32 30" fill="none" aria-hidden="true">
+                <path d="M16 3L28 25H4L16 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <span class="resin-num tabular">#1</span>
+              <span class="resin-name">PETE</span>
+            </button>
+            <button type="button" class="resin-btn" data-action="select-resin" data-resin="2" aria-pressed="false">
+              <svg class="resin-triangle-svg" width="28" height="26" viewBox="0 0 32 30" fill="none" aria-hidden="true">
+                <path d="M16 3L28 25H4L16 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <span class="resin-num tabular">#2</span>
+              <span class="resin-name">HDPE</span>
+            </button>
+            <button type="button" class="resin-btn" data-action="select-resin" data-resin="3" aria-pressed="false">
+              <svg class="resin-triangle-svg" width="28" height="26" viewBox="0 0 32 30" fill="none" aria-hidden="true">
+                <path d="M16 3L28 25H4L16 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <span class="resin-num tabular">#3</span>
+              <span class="resin-name">PVC</span>
+            </button>
+            <button type="button" class="resin-btn" data-action="select-resin" data-resin="4" aria-pressed="false">
+              <svg class="resin-triangle-svg" width="28" height="26" viewBox="0 0 32 30" fill="none" aria-hidden="true">
+                <path d="M16 3L28 25H4L16 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <span class="resin-num tabular">#4</span>
+              <span class="resin-name">LDPE</span>
+            </button>
+            <button type="button" class="resin-btn" data-action="select-resin" data-resin="5" aria-pressed="false">
+              <svg class="resin-triangle-svg" width="28" height="26" viewBox="0 0 32 30" fill="none" aria-hidden="true">
+                <path d="M16 3L28 25H4L16 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <span class="resin-num tabular">#5</span>
+              <span class="resin-name">PP</span>
+            </button>
+            <button type="button" class="resin-btn" data-action="select-resin" data-resin="6" aria-pressed="false">
+              <svg class="resin-triangle-svg" width="28" height="26" viewBox="0 0 32 30" fill="none" aria-hidden="true">
+                <path d="M16 3L28 25H4L16 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <span class="resin-num tabular">#6</span>
+              <span class="resin-name">PS Foam</span>
+            </button>
+            <button type="button" class="resin-btn" data-action="select-resin" data-resin="7" aria-pressed="false">
+              <svg class="resin-triangle-svg" width="28" height="26" viewBox="0 0 32 30" fill="none" aria-hidden="true">
+                <path d="M16 3L28 25H4L16 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              </svg>
+              <span class="resin-num tabular">#7</span>
+              <span class="resin-name" data-i18n="resin.other">Other</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="control-row-split">
+          <div class="control-group">
+            <label for="material-select" class="field-label" data-i18n="field.material">Material / Item Category</label>
+            <select id="material-select" class="select-input">
+              <option value="resin-1-pet">#1 PET Plastic Bottle / Jug</option>
+              <option value="resin-2-hdpe">#2 HDPE Milk or Detergent Jug</option>
+              <option value="resin-3-pvc">#3 PVC Vinyl Packaging / Pipe</option>
+              <option value="resin-4-ldpe-film">Plastic Grocery Bag / #4 Film</option>
+              <option value="resin-5-pp">#5 Polypropylene Yogurt / Takeout Tub</option>
+              <option value="resin-6-ps-foam">#6 Polystyrene / Styrofoam Cup</option>
+              <option value="resin-7-other">#7 Multi-Layer Pouch / PLA Cup</option>
+              <option value="glass-jar-bottle">Clean Glass Bottle or Food Jar</option>
+              <option value="broken-glass-ceramic">Broken Glass, Ceramic Mug, or Pyrex</option>
+              <option value="aluminum-steel-can">Aluminum Beverage or Steel Soup Can</option>
+              <option value="soiled-foil-tray">Aluminum Foil or Foil Baking Pan</option>
+              <option value="clean-cardboard-paper">Clean Flattened Cardboard / Paper</option>
+              <option value="greasy-pizza-box">Greasy Corrugated Pizza Box</option>
+              <option value="lithium-household-battery">Lithium-Ion or Household Battery</option>
+              <option value="electronics-ewaste">Electronics, Chargers, or Power Cords</option>
+              <option value="yard-trimmings-brush">Yard Trimmings, Leaves &amp; Grass</option>
+              <option value="liquid-full-bottle">Half-Full Beverage Bottle with Liquid</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="condition-select" class="field-label" data-i18n="field.condition">Item Condition</label>
+            <select id="condition-select" class="select-input">
+              <option value="clean">Empty, Clean &amp; Dry</option>
+              <option value="greasy">Food or Grease Stained</option>
+              <option value="liquid-full">Still Contains Liquid</option>
+              <option value="broken">Broken or Shattered</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="batch-actions">
+          <button type="button" id="add-to-batch-btn" class="secondary-btn" data-action="add-cart" aria-keyshortcuts="a">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span><span data-i18n="btn.addCart">Add Current Item to Virtual Cart</span> <kbd>A</kbd></span>
+          </button>
+          <button type="button" id="clear-batch-btn" class="text-btn" data-action="clear-cart" data-i18n="btn.resetCart">Reset Virtual Cart</button>
+        </div>
+      </section>
+
+      <section class="card result-panel" id="result-panel-card" aria-labelledby="result-heading">
+        <h2 id="result-heading" class="sr-only" data-i18n="result.srHeading">Inspection result</h2>
+        <p id="result-live" class="sr-only" role="status" aria-live="polite"></p>
+        <div id="evaluation-output"></div>
+        <div class="result-actions no-print">
+          <button type="button" id="export-report-csv-btn" class="secondary-btn" data-action="export-report-csv">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-i18n="btn.reportCsv">Download report CSV</span>
+          </button>
+          <button type="button" id="export-report-json-btn" class="secondary-btn" data-action="export-report-json" aria-keyshortcuts="d">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span><span data-i18n="btn.reportJson">Download report JSON</span> <kbd>D</kbd></span>
+          </button>
+          <button type="button" id="share-link-btn" class="secondary-btn" data-action="copy-link">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span data-i18n="btn.share">Copy share link</span>
+          </button>
+          <button type="button" id="print-report-btn" class="secondary-btn" data-action="print-report" aria-keyshortcuts="p">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span><span data-i18n="btn.printReport">Print inspection report</span> <kbd>P</kbd></span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card batch-panel no-print" aria-labelledby="batch-heading">
+      <div class="batch-header">
+        <div>
+          <h2 id="batch-heading" data-i18n="cart.heading">Virtual cart</h2>
+        </div>
+        <div id="batch-summary-badge" class="stream-badge tabular" role="status" aria-live="polite"></div>
+      </div>
+      <div id="batch-items-container" class="batch-items-container"></div>
+    </section>
+
+    <section class="card impact-panel no-print" aria-labelledby="impact-heading">
+      <div class="batch-header">
+        <h2 id="impact-heading" data-i18n="impact.heading">Contamination calculator</h2>
+        <span id="impact-item-label" class="mono-tag tabular">Current item</span>
+      </div>
+      <div class="impact-layout">
+        <div class="impact-controls">
+          <label class="field-label" for="impact-clean"><span data-i18n="impact.cleanLabel">Clean #1 PET bottles in the cart:</span> <strong id="impact-clean-value" class="tabular">20</strong></label>
+          <input id="impact-clean" type="range" min="0" max="40" step="1" value="20" class="impact-range" />
+          <label class="field-label" for="impact-count"><span data-i18n="impact.countLabel">Copies of the current item:</span> <strong id="impact-count-value" class="tabular">1</strong></label>
+          <input id="impact-count" type="range" min="0" max="5" step="1" value="1" class="impact-range" />
+          <p class="impact-note" data-i18n="impact.note">Pick any item above, then drag. Every number comes from the same rules engine and thresholds as the cart.</p>
+        </div>
+        <div id="impact-output" class="impact-output" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card batch-csv-panel no-print" aria-labelledby="batch-csv-heading">
+      <div class="batch-header">
+        <div>
+          <h2 id="batch-csv-heading" data-i18n="csv.heading">Batch CSV inspection</h2>
+        </div>
+        <span class="mono-tag tabular" data-i18n="csv.tag">Up to 500 rows, 256 KB</span>
+      </div>
+      <div class="csv-grid">
+        <div class="csv-input-col">
+          <label for="csv-input" class="field-label" data-i18n="csv.pasteLabel">Paste CSV text</label>
+          <textarea id="csv-input" class="csv-textarea tabular" rows="9" spellcheck="false" autocomplete="off" aria-describedby="csv-help" aria-keyshortcuts="b" placeholder="label,barcode,material,resin,condition"></textarea>
+          <p id="csv-help" class="field-help" data-i18n="csv.help">Columns: label, barcode, material, resin, condition. A header row is optional; without one, columns are read as barcode, material, resin, condition, label. Material uses ids like resin-1-pet or glass-jar-bottle. Lines starting with # are ignored. Rows BinCheck cannot identify are listed as errors and never guessed. The bundled sample is an illustrative synthetic dataset, not real household records. Ctrl+Enter (or Cmd+Enter) inside the box runs the inspection.</p>
+          <div class="csv-actions">
+            <button type="button" id="csv-run-btn" class="primary-btn" data-action="run-batch" aria-keyshortcuts="Control+Enter" data-i18n="btn.runInspection">Run inspection</button>
+            <button type="button" id="csv-sample-btn" class="secondary-btn" data-action="load-sample" data-i18n="btn.loadSample">Load synthetic sample</button>
+            <button type="button" id="csv-clear-btn" class="text-btn" data-action="clear-batch" data-i18n="btn.clear">Clear</button>
+          </div>
+          <label for="csv-file-input" class="field-label file-label" data-i18n="csv.fileLabel">Or choose a CSV file</label>
+          <input type="file" id="csv-file-input" class="file-input" accept=".csv,text/csv,text/plain" />
+        </div>
+        <div class="csv-output-col">
+          <div id="csv-results" class="csv-results" aria-live="polite">
+            <p class="empty-batch-msg" data-i18n="csv.empty">No batch yet. Load the sample or paste your own rows, then choose Run inspection.</p>
+          </div>
+          <div class="export-actions">
+            <button type="button" id="export-csv-btn" class="secondary-btn" data-action="export-csv" disabled data-i18n="btn.resultsCsv">Download results CSV</button>
+            <button type="button" id="export-json-btn" class="secondary-btn" data-action="export-json" disabled data-i18n="btn.resultsJson">Download results JSON</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card benchmark-panel no-print" aria-labelledby="benchmark-heading">
+      <div class="batch-header">
+        <div>
+          <h2 id="benchmark-heading" data-i18n="bench.heading">Calibration benchmark</h2>
+        </div>
+        <div class="benchmark-actions">
+          <button type="button" id="benchmark-run-btn" class="primary-btn" data-action="run-benchmark" aria-keyshortcuts="r"><span data-i18n="btn.runBenchmark">Run benchmark</span> <kbd>R</kbd></button>
+          <button type="button" id="benchmark-export-btn" class="secondary-btn" data-action="export-benchmark" disabled data-i18n="btn.benchJson">Download report JSON</button>
+        </div>
+      </div>
+      <div id="benchmark-output" class="benchmark-output" aria-live="polite">
+        <p class="empty-batch-msg" data-i18n="bench.empty">Not run yet. Run it to grade the engine in this tab against ground truth anchored to the city rules snapshot: cart routing, disposal streams, risk tiers, barcode check digits, and latency.</p>
+      </div>
+    </section>
+
+    <section class="card reference-panel no-print" aria-labelledby="reference-heading">
+      <div class="batch-header">
+        <div>
+          <h2 id="reference-heading" data-i18n="reference.heading">Household reference check</h2>
+        </div>
+        <button type="button" id="reference-run-btn" class="primary-btn" data-action="run-reference"><span data-i18n="btn.runReference">Run the check again</span></button>
+      </div>
+      <div id="reference-output" class="benchmark-output" aria-live="polite"></div>
+    </section>
+
+    <section class="card workbench-panel no-print" aria-labelledby="municipal-diff-heading">
+      <div class="batch-header">
+        <div>
+          <h2 id="municipal-diff-heading" data-i18n="diff.heading">Municipal ruleset diff and diversion comparator</h2>
+        </div>
+        <span class="mono-tag tabular" data-i18n="diff.tag">6 MRF profiles</span>
+      </div>
+      <p class="field-help" data-i18n="diff.help">One basket of tricky household items, scored under two program profiles: the two real city snapshots (Seattle and Portland, from the bundled rules engine) and four illustrative archetypes. Rule-conflict alerts flag anything that is cart-accepted under one profile but contaminating under the other.</p>
+      <div class="workbench-controls">
+        <div class="control-group">
+          <label for="municipal-profile-a" class="field-label" data-i18n="field.profileA">Profile A</label>
+          <select id="municipal-profile-a" class="select-input">
+            <option value="seattle-wa">Seattle, WA (real snapshot)</option>
+            <option value="portland-or">Portland, OR (real snapshot)</option>
+            <option value="strict-single-stream">Strict Single-Stream (archetype)</option>
+            <option value="dual-stream-glass-out">Dual-Stream, Glass-Out (archetype)</option>
+            <option value="organics-mandatory">Organics-Mandatory Curbside (archetype)</option>
+            <option value="rural-transfer-station">Rural Drop-Off / Transfer Station (archetype)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="municipal-profile-b" class="field-label" data-i18n="field.profileB">Profile B</label>
+          <select id="municipal-profile-b" class="select-input">
+            <option value="seattle-wa">Seattle, WA (real snapshot)</option>
+            <option value="portland-or">Portland, OR (real snapshot)</option>
+            <option value="strict-single-stream">Strict Single-Stream (archetype)</option>
+            <option value="dual-stream-glass-out" selected>Dual-Stream, Glass-Out (archetype)</option>
+            <option value="organics-mandatory">Organics-Mandatory Curbside (archetype)</option>
+            <option value="rural-transfer-station">Rural Drop-Off / Transfer Station (archetype)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="municipal-basket" class="field-label" data-i18n="field.basket">Household basket</label>
+          <select id="municipal-basket" class="select-input">
+            <option value="tricky-household">Tricky household basket (14 items)</option>
+            <option value="flexible-and-foam">Film, foam and flexibles basket (6 items)</option>
+            <option value="kitchen-week">One week of kitchen packaging (9 items)</option>
+            <option value="everything">Every material category (17 items)</option>
+          </select>
+        </div>
+      </div>
+      <div class="preset-chips" role="group" data-i18n-aria="preset.groupAria" aria-label="Workbench presets">
+        <button type="button" class="demo-pill" data-action="apply-preset" data-preset="diff-glass-out"><span data-i18n="preset.glass">Glass in vs. glass out</span></button>
+        <button type="button" class="demo-pill" data-action="apply-preset" data-preset="diff-organics"><span data-i18n="preset.organics">Compulsory organics district</span></button>
+        <button type="button" class="demo-pill" data-action="apply-preset" data-preset="diff-rural"><span data-i18n="preset.rural">City cart vs. rural transfer station</span></button>
+        <button type="button" class="demo-pill" data-action="apply-preset" data-preset="cascade-battery"><span data-i18n="preset.battery">One battery in the cart</span></button>
+        <button type="button" class="demo-pill" data-action="apply-preset" data-preset="cascade-tangler"><span data-i18n="preset.tangler">Film wraps the star-screens</span></button>
+      </div>
+      <div id="municipal-diff-output" aria-live="polite"></div>
+    </section>
+
+    <section class="card cascade-panel-outer no-print" aria-labelledby="cascade-heading">
+      <div class="batch-header">
+        <div>
+          <h2 id="cascade-heading" data-i18n="cascade.heading">Wish-cycling and MRF hazard cascade lab</h2>
+        </div>
+        <button type="button" id="cascade-reset-btn" class="text-btn" data-action="cascade-reset" data-i18n="btn.cascadeReset">Reset lab</button>
+      </div>
+      <p class="field-help" data-i18n="cascade.help">Feed up to 10 copies of each top contaminant into a load of 20 clean #1 PET bottles. Each deterministic stage engages at a fixed count: the same inputs always produce the same failure path. Sliders drive the physical failure modes documented at real materials recovery facilities.</p>
+      <div class="cascade-controls">
+        <div class="control-group">
+          <label class="field-label" for="cas-film-tangler"><span data-i18n="cascade.film">#4 film and bags:</span> <strong id="casv-film-tangler" class="tabular">0</strong></label>
+          <input type="range" class="impact-range" id="cas-film-tangler" data-cascade="film-tangler" min="0" max="10" step="1" value="0" aria-describedby="cascade-heading" />
+        </div>
+        <div class="control-group">
+          <label class="field-label" for="cas-lithium-ignition"><span data-i18n="cascade.lithium">Lithium-ion batteries:</span> <strong id="casv-lithium-ignition" class="tabular">0</strong></label>
+          <input type="range" class="impact-range" id="cas-lithium-ignition" data-cascade="lithium-ignition" min="0" max="10" step="1" value="0" />
+        </div>
+        <div class="control-group">
+          <label class="field-label" for="cas-liquid-bale"><span data-i18n="cascade.liquid">Liquid-filled bottles:</span> <strong id="casv-liquid-bale" class="tabular">0</strong></label>
+          <input type="range" class="impact-range" id="cas-liquid-bale" data-cascade="liquid-bale" min="0" max="10" step="1" value="0" />
+        </div>
+        <div class="control-group">
+          <label class="field-label" for="cas-grease-fiber"><span data-i18n="cascade.grease">Grease-soaked pizza boxes:</span> <strong id="casv-grease-fiber" class="tabular">0</strong></label>
+          <input type="range" class="impact-range" id="cas-grease-fiber" data-cascade="grease-fiber" min="0" max="10" step="1" value="0" />
+        </div>
+        <div class="control-group">
+          <label class="field-label" for="cas-sharps-hazmat"><span data-i18n="cascade.sharps">Sharps and hazmat items:</span> <strong id="casv-sharps-hazmat" class="tabular">0</strong></label>
+          <input type="range" class="impact-range" id="cas-sharps-hazmat" data-cascade="sharps-hazmat" min="0" max="10" step="1" value="0" />
+        </div>
+      </div>
+      <div id="cascade-output" aria-live="polite"></div>
+    </section>
+
+    <section class="card audit-panel-outer no-print" aria-labelledby="audit-heading">
+      <div class="batch-header">
+        <div>
+          <h2 id="audit-heading" data-i18n="audit.heading">Signed diversion audit export</h2>
+        </div>
+        <span class="mono-tag tabular">HMAC-SHA-256</span>
+      </div>
+      <p class="field-help" data-i18n="audit.help">Exports the current profile pair and basket as a signed audit: deterministic JSON, CSV (formula-injection safe) or Markdown, each carrying an HMAC-SHA-256 integrity tag computed in pure JavaScript. Paste a JSON export back below to replay it: any edited byte fails verification. The tag proves integrity, it is not a third-party certificate.</p>
+      <div class="export-actions">
+        <button type="button" id="audit-json-btn" class="primary-btn" data-action="export-audit-json" data-i18n="btn.auditJson">Download signed JSON</button>
+        <button type="button" id="audit-csv-btn" class="secondary-btn" data-action="export-audit-csv" data-i18n="btn.auditCsv">Download signed CSV</button>
+        <button type="button" id="audit-md-btn" class="secondary-btn" data-action="export-audit-md" data-i18n="btn.auditMd">Download signed Markdown</button>
+        <button type="button" id="audit-copy-btn" class="secondary-btn" data-action="copy-audit" data-i18n="btn.auditCopy">Copy signed JSON</button>
+      </div>
+      <div id="audit-panel-output"></div>
+      <div class="audit-verify-block">
+        <label for="audit-verify-input" class="field-label" data-i18n="audit.replayLabel">Replay and verify a signed audit JSON</label>
+        <textarea id="audit-verify-input" class="csv-textarea tabular" rows="6" spellcheck="false" autocomplete="off" data-i18n-ph="audit.placeholder" placeholder='Paste a signed BinCheck audit export (JSON with a "signature" block)'></textarea>
+        <div class="csv-actions">
+          <button type="button" id="audit-verify-btn" class="primary-btn" data-action="verify-audit" data-i18n="btn.verifySignature">Verify signature</button>
+          <button type="button" id="audit-load-btn" class="secondary-btn" data-action="load-audit-demo" data-i18n="btn.loadAudit">Load current export into the box</button>
+        </div>
+        <div id="audit-verify-output" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="card selftest-panel-outer no-print" aria-labelledby="selftest-heading">
+      <div class="batch-header">
+        <div>
+          <h2 id="selftest-heading" data-i18n="selftest.heading">In-page self-tests</h2>
+        </div>
+        <button type="button" id="selftest-run-btn" class="primary-btn" data-action="run-selftests" data-i18n="btn.runSelfTests">Run Self-Tests</button>
+      </div>
+      <p class="field-help" data-i18n="selftest.help">The same safety checks that run in the Node test suite, live in this tab: FIPS 180-4 SHA-256 known-answer vectors, the battery-never-curbside invariant under every profile and condition, diff determinism, diversion-rate bounds, cascade monotonicity, CSV escaping, and tamper detection.</p>
+      <div id="selftest-output" aria-live="polite"></div>
+    </section>
+
+    <section class="card cheatsheet-section print-guide" id="printable-cheatsheet" aria-labelledby="cheatsheet-heading">
+      <div class="cheatsheet-header">
+        <div>
+          <h2 id="cheatsheet-heading" data-i18n="guide.heading">Kitchen and garage sorting guide</h2>
+        </div>
+        <span class="data-badge is-sourced" data-i18n="guide.badge">From city sites, checked 2026-12-28</span>
+      </div>
+      <div class="table-wrap">
+        <table class="comparison-table stack-table">
+          <caption class="sr-only" data-i18n="guide.caption">Seattle and Portland curbside rules by household item</caption>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="guide.col.item">Household Item / Material</th>
+              <th scope="col" data-i18n="guide.col.sea">City of Seattle, WA (Seattle Public Utilities)</th>
+              <th scope="col" data-i18n="guide.col.pdx">City of Portland, OR (BPS)</th>
+              <th scope="col" data-i18n="guide.col.physics">MRF Sorting Physics &amp; Preparation Rule</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-label="Household item" data-i18n-dl="guide.dl.item"><strong data-i18n="guide.row.pet.item">#1 PET &amp; #2 HDPE Bottles/Jugs</strong></td>
+              <td data-label="Seattle, WA" data-i18n-dl="guide.dl.sea"><span class="table-status status-ok" data-i18n="guide.row.pet.sea">Recycle in Recycling Cart</span></td>
+              <td data-label="Portland, OR" data-i18n-dl="guide.dl.pdx"><span class="table-status status-ok" data-i18n="guide.row.pet.pdx">Recycle in Blue Roll Cart</span></td>
+              <td data-label="Sorting physics and preparation" data-i18n-dl="guide.dl.physics" data-i18n="guide.row.pet.physics">Empty all liquid so optical NIR air jets can eject containers accurately; keep loose.</td>
+            </tr>
+            <tr>
+              <td data-label="Household item" data-i18n-dl="guide.dl.item"><strong data-i18n="guide.row.pp.item">#5 Polypropylene (PP) Tubs</strong></td>
+              <td data-label="Seattle, WA" data-i18n-dl="guide.dl.sea"><span class="table-status status-ok" data-i18n="guide.row.pp.sea">Recycle in Recycling Cart (Clean)</span></td>
+              <td data-label="Portland, OR" data-i18n-dl="guide.dl.pdx"><span class="table-status status-ok" data-i18n="guide.row.pp.pdx">Recycle in Blue Roll Cart (Clean)</span></td>
+              <td data-label="Sorting physics and preparation" data-i18n-dl="guide.dl.physics" data-i18n="guide.row.pp.physics">Rinse dairy/food residue; discard foil peel lids in trash.</td>
+            </tr>
+            <tr>
+              <td data-label="Household item" data-i18n-dl="guide.dl.item"><strong data-i18n="guide.row.glass.item">Clean Glass Bottles &amp; Jars</strong></td>
+              <td data-label="Seattle, WA" data-i18n-dl="guide.dl.sea"><span class="table-status status-ok" data-i18n="guide.row.glass.sea">Loose in Recycling Cart</span></td>
+              <td data-label="Portland, OR" data-i18n-dl="guide.dl.pdx"><span class="table-status status-ok" data-i18n="guide.row.glass.pdx">Separate Yellow Glass-Only Bin</span></td>
+              <td data-label="Sorting physics and preparation" data-i18n-dl="guide.dl.physics" data-i18n="guide.row.glass.physics">Seattle accepts glass bottles and jars loose in the recycling cart; Portland bans glass from the blue cart and collects it separately. Never include broken glass, ceramics, or Pyrex.</td>
+            </tr>
+            <tr>
+              <td data-label="Household item" data-i18n-dl="guide.dl.item"><strong data-i18n="guide.row.pizza.item">Greasy Pizza Boxes</strong></td>
+              <td data-label="Seattle, WA" data-i18n-dl="guide.dl.sea"><span class="table-status status-warn" data-i18n="guide.row.pizza.sea">Food &amp; Yard Waste Cart (Compost)</span></td>
+              <td data-label="Portland, OR" data-i18n-dl="guide.dl.pdx"><span class="table-status status-warn" data-i18n="guide.row.pizza.pdx">Blue Cart if Empty and Lightly Greasy</span></td>
+              <td data-label="Sorting physics and preparation" data-i18n-dl="guide.dl.physics" data-i18n="guide.row.pizza.physics">Seattle composts food-soiled paper, including greasy pizza boxes, in the food &amp; yard waste cart (banned from garbage since 2015); Portland recycles empty lightly-greasy boxes in the blue cart and composts food-soiled ones.</td>
+            </tr>
+            <tr>
+              <td data-label="Household item" data-i18n-dl="guide.dl.item"><strong data-i18n="guide.row.film.item">Plastic Grocery Bags (#4 Film)</strong></td>
+              <td data-label="Seattle, WA" data-i18n-dl="guide.dl.sea"><span class="table-status status-stop" data-i18n="guide.row.film.sea">Garbage Cart (Optional Store Drop-Off)</span></td>
+              <td data-label="Portland, OR" data-i18n-dl="guide.dl.pdx"><span class="table-status status-stop" data-i18n="guide.row.film.pdx">Never in Blue Cart (RecycleOn or Store Drop-Off)</span></td>
+              <td data-label="Sorting physics and preparation" data-i18n-dl="guide.dl.physics" data-i18n="guide.row.film.physics">#1 MRF shaft tangler. Seattle routes bags and wrap to the garbage; Portland offers free RecycleOn centers and retail drop-off bins for clean film.</td>
+            </tr>
+            <tr>
+              <td data-label="Household item" data-i18n-dl="guide.dl.item"><strong data-i18n="guide.row.foam.item">#6 Polystyrene / Styrofoam</strong></td>
+              <td data-label="Seattle, WA" data-i18n-dl="guide.dl.sea"><span class="table-status status-stop" data-i18n="guide.row.foam.sea">Garbage Cart Only</span></td>
+              <td data-label="Portland, OR" data-i18n-dl="guide.dl.pdx"><span class="table-status status-stop" data-i18n="guide.row.foam.pdx">Garbage Cart Only</span></td>
+              <td data-label="Sorting physics and preparation" data-i18n-dl="guide.dl.physics" data-i18n="guide.row.foam.physics">Foam crumbles into beads that contaminate bales; both cities route foam to the garbage, never to a recycling cart or drop-off.</td>
+            </tr>
+            <tr>
+              <td data-label="Household item" data-i18n-dl="guide.dl.item"><strong data-i18n="guide.row.yard.item">Yard Trimmings &amp; Brush</strong></td>
+              <td data-label="Seattle, WA" data-i18n-dl="guide.dl.sea"><span class="table-status status-ok" data-i18n-html="guide.row.yard.sea">Food &amp; Yard Waste Cart (<span class="tabular">required</span> service)</span></td>
+              <td data-label="Portland, OR" data-i18n-dl="guide.dl.pdx"><span class="table-status status-ok" data-i18n-html="guide.row.yard.pdx">Green Compost Bin (<span class="tabular">4 in / 36 in</span> branch limit)</span></td>
+              <td data-label="Sorting physics and preparation" data-i18n-dl="guide.dl.physics" data-i18n="guide.row.yard.physics">Both cities compost yard waste together with food scraps; Portland branches must be under 4 inches thick and 36 inches long.</td>
+            </tr>
+            <tr>
+              <td data-label="Household item" data-i18n-dl="guide.dl.item"><strong data-i18n="guide.row.battery.item">Lithium &amp; Household Batteries</strong></td>
+              <td data-label="Seattle, WA" data-i18n-dl="guide.dl.sea"><span class="table-status status-stop" data-i18n="guide.row.battery.sea">HHW Facility or Special Collection Only</span></td>
+              <td data-label="Portland, OR" data-i18n-dl="guide.dl.pdx"><span class="table-status status-stop" data-i18n="guide.row.battery.pdx">Bagged On Glass Bin (Houses) or Drop-Off</span></td>
+              <td data-label="Sorting physics and preparation" data-i18n-dl="guide.dl.physics" data-i18n="guide.row.battery.physics">Compaction punctures lithium cells, sparking MRF truck and facility fires. Tape terminals; Portland houses seal batteries in a clear bag on top of the glass bin.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cheatsheet-meta" data-i18n="guide.meta">Sources: Seattle Public Utilities recycling and food &amp; yard waste guides (King County) and the City of Portland Bureau of Planning and Sustainability (BPS) garbage and recycling guides (Multnomah County).</p>
+    </section>
+    <section id="print-report" class="print-report" aria-hidden="true"></section>
+  </main>
+
+  <dialog id="shortcut-dialog" class="shortcut-dialog" aria-labelledby="shortcut-dialog-title">
+    <div class="dialog-head">
+      <h2 id="shortcut-dialog-title" data-i18n="dialog.title">Keyboard shortcuts</h2>
+      <button type="button" id="shortcut-close-btn" class="secondary-btn" data-action="close-help" data-i18n="dialog.close">Close</button>
+    </div>
+    <ul id="shortcut-list" class="shortcut-list"></ul>
+    <label class="shortcut-toggle dialog-shortcut-toggle" for="shortcuts-dialog-toggle">
+      <input type="checkbox" id="shortcuts-dialog-toggle" checked />
+      <span data-i18n="dialog.singleKey">Single-key shortcuts</span>
+    </label>
+    <p class="field-help" data-i18n="dialog.help">Single-key shortcuts pause while you type in a field and can be switched off here. Escape and Ctrl+Enter always work.</p>
+  </dialog>
+
+  <p id="status-live" class="notice-bar no-print" role="status" aria-live="polite"></p>
+
+  <footer class="site-footer no-print">
+    <div class="container footer-four-corners">
+      <div class="footer-corner-left">
+        <p class="footer-brand-line"><strong data-i18n="footer.brand">BinCheck Municipal Rules Engine</strong> <span class="tabular">(v1.3.0)</span></p>
+        <p class="footer-coords tabular">Seattle City Hall: 600 4th Ave, Seattle, WA 98104 // Portland City Hall: 1221 SW 4th Ave, Portland, OR 97204</p>
+      </div>
+      <div class="footer-corner-right">
+        <a href="https://www.seattle.gov/utilities/your-services/collection-and-disposal/recycling" target="_blank" rel="noopener noreferrer" class="footer-link">Seattle Public Utilities Recycling</a>
+        <a href="https://www.portland.gov/bps/garbage-recycling/recycling" target="_blank" rel="noopener noreferrer" class="footer-link">Portland BPS Garbage &amp; Recycling</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

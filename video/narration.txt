@@ -1,0 +1,13 @@
+A few miles apart on I-5, Seattle and Portland disagree about glass, greasy pizza boxes, and plastic film. BinCheck answers which bin, for both cities, and shows its evidence.
+
+Three guided cards run the headline demos. The first applies a glass jar in side-by-side mode. The banner flags a verdict the cities treat differently. Seattle takes the clean jar loose in the recycling cart. The same jar goes in Portland's separate yellow glass-only bin.
+
+Search finds 45 catalog items, and every match shows both cities at once. The purple edge marks items the cities treat differently. Every answer leads with one word, one color, and one icon. A greasy pizza box shows the split: Seattle composts it in the food & yard waste cart, while Portland recycles the empty, lightly-greasy box in the blue cart.
+
+Now the contamination calculator. Here is one lithium battery inside 30 clean bottles. Only 3.2 percent of the load is in the wrong bin, but status follows the worst item, so the whole load is flagged. Drag in more clean bottles, and it still cannot be diluted. Take the battery out, and the load is clean again.
+
+Type a barcode, and BinCheck checks the GS1 check digit before it trusts the code. Expected 3, found 4, so this code never reaches the engine. The calibration benchmark anchors every case to fields in the published rules snapshot. It scores 35 cases and 70 city evaluations, and every scored case matched with zero false positives. Stream accuracy is 60 of 60. Every single-digit substitution is caught: 3,024 of 3,024. Adjacent swaps are caught 226 of 245 times, and every miss swaps digits differing by five. The engine ships with its full automated test suite passing.
+
+The third card audits a nine-row synthetic CSV; batch mode accepts up to 500 rows per city. Rows it cannot identify are listed as errors, never guessed; exports are deterministic and formula-safe.
+
+The print stylesheet turns the whole guide into a one-page kitchen reference. It runs fully offline: no trackers, no external requests. These numbers measure agreement with the rules snapshot, not field accuracy, and no household testing has been done. BinCheck. Know the bin before it goes in.
