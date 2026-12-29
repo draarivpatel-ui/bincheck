@@ -157,6 +157,10 @@ The suite covers the engine and GS1 math (45), the reducer, view model, share li
 
 `npm run verify:live` fetches each city page listed above, requires an HTTP 200 answer that carries the phrases pinned for it in `scripts/verify-city-sources.js`, and exits with an error when any page cannot be reached or no longer carries its phrases. It never treats the bundled snapshot as proof that a page is live.
 
+## AI disclosure
+
+AI coding tools wrote most of the code and tests under Aariv's direction; every recycling rule, benchmark figure, and offline source check is deterministic and verified by the automated test suite.
+
 ## License
 
 Released under the [MIT License](./LICENSE).
