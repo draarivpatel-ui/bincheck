@@ -1,6 +1,6 @@
 {
   "name": "bincheck",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "BinCheck: Seattle and Portland municipal recycling rules engine with GS1 barcode checks, batch CSV inspection and a snapshot-anchored calibration benchmark",
   "type": "module",
   "main": "src/bincheck-engine.js",

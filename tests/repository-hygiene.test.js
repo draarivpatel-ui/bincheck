@@ -85,3 +85,19 @@ test('hygiene: no temporary files, dependencies, or generated caches remain', ()
   assert.deepEqual(repositoryFiles().stray, []);
 });
 
+test('hygiene: index.html footer carries a visible AI disclosure wired for i18n', () => {
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.match(html, /data-i18n="footer\.aiDisclosure"/, 'footer must carry data-i18n="footer.aiDisclosure"');
+  assert.match(html, /AI coding tools wrote most of the code and tests under human direction\./, 'footer must contain the English AI disclosure text');
+  const i18n = fs.readFileSync(path.join(root, 'js', 'bincheck-i18n.js'), 'utf8');
+  assert.ok(i18n.includes('"footer.aiDisclosure"'), 'i18n file must define footer.aiDisclosure');
+});
+
+test('hygiene: package.json version matches the version rendered in the index.html footer', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const footerMatch = html.match(/\(v(\d+\.\d+\.\d+)\)/);
+  assert.ok(footerMatch, 'index.html footer must render a version string like (v1.3.0)');
+  assert.equal(pkg.version, footerMatch[1], `package.json version ${pkg.version} must match footer v${footerMatch[1]}`);
+});
+

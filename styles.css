@@ -1515,6 +1515,12 @@ button {
   color: var(--muted);
 }
 
+.footer-ai-disclosure {
+  margin: 0.2rem 0 0;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
 .footer-corner-right {
   display: flex;
   flex-wrap: wrap;
