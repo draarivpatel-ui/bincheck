@@ -16,7 +16,7 @@ A virtual cart shows how one battery or plastic bag changes an otherwise clean l
 
 The workbench upgrade adds four panels on top of that engine. A municipal ruleset comparator sorts the same tricky-item basket under six MRF program profiles (the two real city snapshots plus four labeled illustrative archetypes) and reports rule-conflict alerts, diversion and curbside-only rates, contamination risk, trash deltas and lifecycle CO2e deltas with disclosed EPA WARM-style factors. A hazard cascade lab models five documented MRF failure modes (film tanglers, lithium ignition, liquid in the paper bale, grease in the fiber bale, sharps) as deterministic stage tables with safe-disposal alternatives; its downtime and yield figures are labeled planning values, not facility measurements. A signed export produces HMAC-SHA-256 tagged JSON, CSV and Markdown audits with an in-page tamper verifier, and a Run Self-Tests panel executes the same 28-check registry the test suite runs.
 
-A household reference check scores the engine on 60 everyday items, from a water bottle stamped #1 to a greasy pizza box, a button cell battery and a bag of grass clippings. Each expected bin is tied to a field of the two cities' published rules, and the check refuses to score anything if one of those anchors stops holding. The same items are sorted a second time by a comparison rule that trusts the resin stamp alone, which sends anything stamped #1 to #7 to the recycling cart and everything else to the trash. That rule is a stated rule for comparison, not a measurement of how anyone sorts. Of the 60 items, 52 have an answer from the published rules in both cities and 8 are not named by the rules, so those 8 are listed and never scored. The panel runs when the page loads, and each row opens that item in the inspector with its rule citations.
+A household reference check scores the engine on 60 everyday items, from a water bottle stamped #1 to a greasy pizza box, a button cell battery and a bag of grass clippings. Each expected bin is tied to a field of the two cities' published rules, and the check refuses to score anything if one of those anchors stops holding. The same items are sorted a second time by a comparison rule that trusts the resin stamp alone, which sends anything stamped #1 to #7 to the recycling cart and everything else to the trash. That rule is a stated rule for comparison, not a measurement of how anyone sorts. Of the 60 items, 52 have an answer from the published rules in both cities and 8 are missing from the saved rules, so those 8 are listed and never scored. The panel runs when the page loads, and each row opens that item in the inspector with its rule citations.
 
 ## How we built it
 
@@ -36,7 +36,7 @@ The calibration benchmark is the part I am proudest of. Its ground truth is not 
 | BinCheck naming the published bin | 96 of 96 |
 | Resin-stamp-only rule naming the published bin | 36 of 96 |
 | Items put in the recycling cart when the city says they do not belong | BinCheck 0 of 104, resin-stamp-only rule 28 of 104 |
-| Automated tests | 609 passing |
+| Automated tests | 612 passing |
 | Headless Chromium checks | 180 passing across 1440x900, 820x1180 and 390x844 |
 
 These numbers measure agreement with the published city rules, not accuracy at a real facility. No household testing has been done.

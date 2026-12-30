@@ -25,7 +25,7 @@ When people guess and toss questionable items into their curbside cart ("wish-cy
 - **Virtual cart.** Add items to a cart and watch the load status change. A live SVG chart draws one bar per item against the same 25, 55 and 85 thresholds the load status uses, plus the cart average.
 - **Batch CSV inspection.** Paste or upload up to 500 rows (256 KB). Each row is checked against both cities, and each city summary reports the cart-eligible share (count and percent) plus how many items must stay out of the cart. Rows BinCheck cannot identify are listed as errors and never guessed, rows wider than the column set are flagged instead of silently truncated, and the bundled sample is labeled as an illustrative synthetic dataset. Results export as CSV (CRLF, fixed column order, spreadsheet formula cells neutralized) or JSON, and both exports are byte-identical across runs.
 - **Calibration benchmark.** Grades the engine in the browser tab or from the command line (see below).
-- **Household reference check.** A panel scores the engine on 60 everyday household items whose expected bins are anchored to the published city rules, and scores a resin-stamp-only comparison rule on the same items. It reports how often each sorter names the published bin, how many mis-sorts that is per 100 checks, and each sorter's most confused pairs. It runs when the page loads, every row opens that item in the inspector with its rule citations, and items the published rules do not name are listed rather than scored. The hero states the comparison computed in the tab.
+- **Household reference check.** A panel scores the engine on 60 everyday household items whose expected bins are anchored to the published city rules, and scores a resin-stamp-only comparison rule on the same items. It reports how often each sorter names the published bin, how many mis-sorts that is per 100 checks, and each sorter's most confused pairs. It runs when the page loads, every row opens that item in the inspector with its rule citations, and items missing from the saved rules appear without a score. The hero states the comparison computed in the tab.
 - **Municipal ruleset diff and comparator.** The same basket of tricky household items is sorted under six MRF program profiles: the two snapshot cities plus four clearly labeled illustrative archetypes (strict single-stream, dual-stream glass-out, organics-mandatory, and a rural transfer station with no carts). The table reports per-item routing, rule-conflict alerts in both directions, diversion and curbside-only rates, the naive-cart contamination share, trash deltas, and lifecycle CO2e deltas from disclosed EPA WARM-style planning factors.
 - **Wish-cycling and MRF hazard cascade lab.** Five deterministic stage tables model documented facility failure modes: film wrapping star-screen shafts, lithium-ion compaction ignition, liquid degrading paper bales, grease degrading fiber bales, and sharps reaching sorters. Sliders feed 0 to 10 contaminated items in; severity, modeled downtime and bale yield can only move in one direction. All figures are labeled as illustrative planning values, not facility measurements, and each scenario ends with the safe-disposal alternative.
 - **Signed diversion audit export.** One click produces a signed JSON, CSV, or Markdown audit of the current basket under the chosen profiles, tagged with HMAC-SHA-256 over a canonical payload. A replay panel verifies any pasted export and flags tampered bytes. The bundled key makes this a self-check integrity tag, not a third-party certificate, and the page says so.
@@ -83,7 +83,7 @@ The same items are also sorted by a comparison rule that trusts the resin stamp 
 
 Of the 60 items, 52 items have an answer from the published rules in both cities and 8 items are not named by the rules snapshot. That leaves 96 checks that name the exact bin and 104 checks that say whether the item belongs in the recycling cart. Nine items are sorted differently by the two cities: five plastic film bags (garbage in Seattle, drop-off in Portland), three glass bottles and jars (recycling cart in Seattle, separate glass-only bin in Portland), and the greasy pizza box (food & yard waste cart in Seattle, blue recycling cart in Portland).
 
-**Scope.** The reference check measures agreement with the published city rules recorded in the snapshot, and the engine was built from those same rules, so a perfect score is the expected result. Its value is as a regression guard across everyday items and as a map of what the published rules do not say. It is not field accuracy at a real facility, and no household testing has been done.
+**Scope.** The reference check measures agreement with the published city rules recorded in the snapshot, and the engine was built from those same rules, so a perfect score is the expected result. Its value is as a regression guard across everyday items and as a map of gaps in the saved rules. It is not field accuracy at a real facility, and no household testing has been done.
 
 ## Repository layout
 
@@ -121,7 +121,7 @@ bincheck/
 |   |-- run-reference-set.js      Household reference check CLI
 |   |-- verify-city-sources.js    Offline and live source verifier
 |   `-- browser-audit.mjs         Zero-dependency headless Chromium audit over CDP
-`-- tests/                        609 tests in twenty files, plus a stand-in DOM
+`-- tests/                        612 tests in twenty files, plus a stand-in DOM
 ```
 
 ## Running the tests
@@ -129,7 +129,7 @@ bincheck/
 Requires Node.js 18 or newer. There is nothing to install.
 
 ```bash
-npm test                    # node scripts/run-tests.mjs  (609 tests)
+npm test                    # node scripts/run-tests.mjs  (612 tests)
 npm run benchmark           # text report with latency
 node scripts/run-benchmark.js --json   # deterministic JSON report
 npm run reference           # household reference check, engine beside a resin-stamp-only rule

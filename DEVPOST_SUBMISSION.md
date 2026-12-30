@@ -1,6 +1,6 @@
 # BinCheck Devpost submission text
 
-Paste-ready sections for the Devpost project page. Every number in this file was measured on 2026-12-29 (UTC) and matches the README. The table at the end names the command behind each number. Rerun those commands before pasting if the code changes.
+Paste-ready sections for the Devpost project page. Every number in this file was measured on 2026-12-29 (Central time) and matches the README. The table at the end names the command behind each number. Rerun those commands before pasting if the code changes.
 
 Before you paste, read the first-person sentences and make them yours. This file does not name the event you are submitting to, and the README links no recorded demo video, so add both in the Devpost form. Read the limits section under Accomplishments before pasting it, because the better fix is to update the rules snapshot and then shorten that section.
 
@@ -10,9 +10,9 @@ Which bin for this item, for Seattle and Portland, with the city rule quoted bes
 
 ## Inspiration
 
-Seattle and Portland sit about 175 miles apart on I-5, and they do not publish the same recycling rules. The same glass jar belongs in the curbside recycling cart in one city and in a separate glass-only bin in the other, and the same greasy pizza box composts in one city while the other recycles it. Faced with that doubt, many people put the item in the recycling cart and hope for the best. Sorting facilities call this wish-cycling. Plastic film wraps around the spinning shafts that separate paper from containers, and a lithium battery crushed in a collection truck can start a fire.
+Seattle and Portland sit about 175 miles apart on I-5, and they do not publish the same recycling rules. An empty pizza box with a small grease stain and no food residue goes in Seattle’s compost cart and Portland’s recycling cart. Faced with that doubt, many people put the item in the recycling cart and hope for the best. Sorting facilities call this wish-cycling. Plastic film wraps around the spinning shafts that separate paper from containers, and a lithium battery crushed in a collection truck can start a fire.
 
-BinCheck answers one question for both cities, and it shows the rule behind each answer instead of asking to be trusted.
+A child who learns to put a clean glass jar in Seattle’s mixed recycling cart needs a different rule in Portland, where glass goes in a separate bin. With BinCheck, children and parents can guess where an item goes, compare the two answers and read the city guidance together.
 
 ## What it does
 
@@ -41,7 +41,7 @@ The rules are a dated snapshot of the two cities' published pages, dated 2026-12
 
 **A source page that moved.** City web teams reorganize their sites, and an address the app linked to began answering 404. The first version of the live check reported the 404 but still returned an overall pass, because it fell back to the bundled snapshot. Every cited address is now verified against the cities' current pages, the live check fails on any page it cannot reach, and a test keeps retired addresses out of the app.
 
-**Rules that cover only part of everyday life.** The published rules do not name aluminum cans, flattened cardboard or newspaper. BinCheck lists those 8 of the 60 reference items as not covered instead of scoring them.
+**Gaps in the saved rules.** [Portland’s recycling guide](https://www.portland.gov/bps/garbage-recycling/recycling) lists beverage cans, flattened cardboard boxes and newspapers. Our saved rules omit these examples. BinCheck leaves all 8 uncovered items in the 60-item reference set unscored.
 
 **A rule the cities wrote for one item.** Both cities publish pizza box rules that send food-soiled paper to compost (Seattle's food & yard waste cart, Portland's green compost bin). BinCheck applies the same compost routing to other grease-soaked cardboard. Because that goes one step past what the cities wrote, those cases are labelled as inferences and kept out of the headline benchmark numbers.
 
@@ -49,7 +49,7 @@ The rules are a dated snapshot of the two cities' published pages, dated 2026-12
 
 ## Accomplishments
 
-- **609 automated tests and 180 headless browser checks pass**, in English and in Spanish, at a desktop, a tablet and a phone width.
+- **612 automated tests and 180 headless browser checks pass**, in English and in Spanish, at a desktop, a tablet and a phone width.
 - **The engine agrees with the published rules on every scored reference check.** It names the published bin in 96 of 96 checks. A rule that trusts the resin stamp alone names it in 36 of 96.
 - **The benchmark reproduces.** It scores 35 cases across 70 city evaluations with 0 false positives and 0 false negatives, catches 3,024 of 3,024 single-digit barcode errors, and catches 226 of 245 adjacent digit swaps. Every swap it misses exchanges two digits that differ by 5, a known blind spot of the barcode's own check formula.
 - **Every city page the rules rest on was reachable on 2026-12-28.** All 8 pages answered HTTP 200 and carried their pinned phrases.
@@ -60,13 +60,17 @@ The rules are a dated snapshot of the two cities' published pages, dated 2026-12
 
 - A check that cannot fail is not a check. The live source check used to report a 404 and still pass. A verifier has to be able to say no, and a test has to prove that it will.
 - Expected answers must live outside the thing being tested. Anchoring every benchmark case to a field of the rules, and refusing to score when an anchor breaks, is what stops a benchmark from grading the engine against itself.
-- "Not covered" is an honest answer. Listing the 8 items the rules never name says more about the limits of published guidance than a guessed verdict would.
+- A city guide can cover more than our snapshot. We show estimates for the 8 items outside our saved rules and exclude them from the score.
 
 ## What's next
 
-- Extending the household reference set with more everyday items the published rules name.
+- To test whether children learn the rules, ask families to sort pictures of everyday items before using BinCheck and a different, comparable set afterward without hints. Compare the share of correct bins for each city. This is a proposed test.
 - Running the live source check on a schedule, so a moved page is caught on the day it moves.
 - Adding more cities along the I-5 corridor.
+
+## AI disclosure
+
+AI coding tools wrote most of the code and tests under human direction. The app applies saved rules locally.
 
 ## Built with
 
@@ -79,11 +83,11 @@ JavaScript, HTML, CSS and SVG, the Node.js built-in test runner, and headless Ch
 
 ## Where each number comes from
 
-Measured on 2026-12-29 (UTC) on Node v26.8.1.
+Measured on 2026-12-29 (Central time) on Node v26.8.1.
 
 | Number | Source |
 |---|---|
-| 609 automated tests passing | `npm test` |
+| 612 automated tests passing | `npm test` |
 | 180 headless Chromium checks passing at 1440x900, 820x1180 and 390x844 | `npm run audit` |
 | 28 in-page self-tests | `SELF_TESTS` in `js/bincheck-selftest.js`, run by the same file's `run` function |
 | 8 city pages answering HTTP 200 and carrying their phrases | `npm run verify:live` |
@@ -91,7 +95,7 @@ Measured on 2026-12-29 (UTC) on Node v26.8.1.
 | 35 benchmark cases and 70 city evaluations | `node scripts/run-benchmark.js` |
 | 31 true positives, 39 true negatives, 0 false positives, 0 false negatives | `node scripts/run-benchmark.js` |
 | 3,024 of 3,024 single-digit errors and 226 of 245 adjacent swaps (92.2%) | `node scripts/run-benchmark.js` |
-| 60 reference items, 52 covered in both cities, 0 covered in one city, 8 not named | `npm run reference` |
+| 60 reference items, 52 covered in both cities, 0 covered in one city, 8 outside the snapshot | `npm run reference` |
 | 96 exact-bin checks and 104 recycling-cart checks | `npm run reference` |
 | 96 of 96 for BinCheck against 36 of 96 for the resin-stamp-only rule | `npm run reference` |
 | 9 items the two cities sort differently | `npm run reference` |
