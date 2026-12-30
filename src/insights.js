@@ -40,6 +40,73 @@ export function verdictFor(stream, lang = "en") {
   return en;
 }
 
+/**
+ * Maps an engine stream to the i18n key for its plain-language action
+ * directive. Every stream a family can encounter has exactly one directive,
+ * so the banner always says what to do in one sentence.
+ */
+const DECISION_KEY_BY_STREAM = Object.freeze({
+  RECYCLE_CART: "decision.recycleCart",
+  TRASH_CART: "decision.trashCart",
+  SPECIAL_DROPOFF: "decision.dropoff",
+  ORGANICS_CART: "decision.organics",
+  GLASS_BIN: "decision.glassBin",
+  SPLIT_DISPOSAL: "decision.split",
+  GREEN_WASTE: "decision.yard"
+});
+
+/**
+ * Plain-language action directive for one city's verdict: the single sentence
+ * a family member needs. Returns { key, text, stream } where text is the
+ * localized directive with the city name interpolated. Unknown streams fall
+ * back to the trash directive so the banner never renders empty.
+ */
+export function decisionDirective(stream, cityName, lang = "en") {
+  const key = DECISION_KEY_BY_STREAM[stream] || "decision.trashCart";
+  const safeCity = String(cityName ?? "");
+  return { key, stream, text: t(lang, key, { city: safeCity }) };
+}
+
+/**
+ * The curated set of common household materials for the printable fridge
+ * magnet quick reference. Each entry is a material id from the engine's
+ * catalog; both cities' verdicts are computed live so the magnet can never
+ * drift from the rules snapshot.
+ */
+export const FRIDGE_MAGNET_MATERIAL_IDS = Object.freeze([
+  "resin-1-pet",
+  "resin-2-hdpe",
+  "glass-jar-bottle",
+  "greasy-pizza-box",
+  "resin-4-ldpe-film",
+  "resin-6-ps-foam",
+  "aluminum-steel-can",
+  "clean-cardboard-paper",
+  "lithium-household-battery",
+  "yard-trimmings-brush"
+]);
+
+/**
+ * Builds the fridge magnet grid data: one row per curated material with the
+ * item title and both cities' verdicts computed by the engine. Pure function
+ * of the rules snapshot, so the printed magnet always matches the app.
+ */
+export function buildFridgeMagnetItems(lang = "en") {
+  return FRIDGE_MAGNET_MATERIAL_IDS.map((materialId) => {
+    const material = MATERIAL_CATEGORIES[materialId];
+    const sea = evaluateItemDisposal({ materialId, condition: "clean", city: "seattle-wa" });
+    const pdx = evaluateItemDisposal({ materialId, condition: "clean", city: "portland-or" });
+    const title = normalizeLang(lang) === "es" ? materialTitleEs(materialId) || material.title : material.title;
+    return {
+      materialId,
+      title,
+      seattle: { stream: sea.stream, verdict: verdictFor(sea.stream, lang) },
+      portland: { stream: pdx.stream, verdict: verdictFor(pdx.stream, lang) },
+      citiesDiffer: sea.stream !== pdx.stream
+    };
+  });
+}
+
 /** A clean #1 PET bottle: the baseline "good" item for the calculator. */
 export const CLEAN_BASELINE_ITEM = Object.freeze({ materialId: "resin-1-pet", condition: "clean" });
 

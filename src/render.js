@@ -19,7 +19,7 @@ import {
   EVIDENCE_BASES_ES
 } from "../js/bincheck-i18n.js";
 import { SHORTCUTS, PRACTICE_ROUNDS } from "./state.js";
-import { verdictFor, LOAD_THRESHOLDS } from "./insights.js";
+import { verdictFor, decisionDirective, LOAD_THRESHOLDS } from "./insights.js";
 
 export function escapeHtml(value) {
   return String(value ?? "")
@@ -111,6 +111,37 @@ export function renderVerdictBanner(ev, lang = "en") {
         <span class="verdict-banner-where">${escapeHtml(ev.badgeLabel)}</span>
       </span>
       <span class="verdict-banner-city">${escapeHtml(ev.shortCityName || ev.cityName)}</span>
+    </div>`;
+}
+
+/**
+ * Decision-first action banner: the one plain-language sentence a family
+ * member needs, rendered above every other detail. Color-coded to the
+ * verdict so the action and the verdict word share one visual identity.
+ */
+export function renderDecisionBanner(ev, lang = "en") {
+  const v = verdictFor(ev.stream, lang);
+  const directive = decisionDirective(ev.stream, ev.shortCityName || ev.cityName, lang);
+  return `
+    <div class="decision-banner verdict-${escapeHtml(v.key)}" data-stream="${escapeHtml(ev.stream)}" role="note">
+      <span class="decision-banner-label">${escapeHtml(t(lang, "decision.heading"))}</span>
+      <span class="decision-banner-icon">${renderVerdictIcon(v.key, 22)}</span>
+      <strong class="decision-banner-text">${escapeHtml(directive.text)}</strong>
+    </div>`;
+}
+
+/**
+ * Side-by-side decision banners for the comparison view: one directive per
+ * city so a family sees both actions at a glance when the cities disagree.
+ */
+export function renderCompareDecisionBanners(comp, lang = "en") {
+  return `
+    <div class="decision-compare" role="note" aria-label="${escapeHtml(t(lang, "decision.compareHeading"))}">
+      <p class="decision-compare-heading">${escapeHtml(t(lang, "decision.compareHeading"))}</p>
+      <div class="decision-compare-cols">
+        ${renderDecisionBanner(comp.seattle, lang)}
+        ${renderDecisionBanner(comp.portland, lang)}
+      </div>
     </div>`;
 }
 
@@ -395,6 +426,7 @@ export function renderSingleEvaluation(ev, assessment, lang = "en") {
         ${resinBadge}
       </div>
     </div>
+    ${renderDecisionBanner(ev, lang)}
     ${renderVerdictBanner(ev, lang)}
     ${renderContaminationGauge(ev.contaminationRiskScore, ev.contaminationTier, ev.mrfFailureMode, lang)}
     ${renderRuleCitations(ev.ruleCitations, lang)}
@@ -465,6 +497,7 @@ export function renderComparisonView(comp, assessment, lang = "en") {
       ${renderStreamBadge(badgeStream, badgeText)}
     </div>
     ${aligned ? "" : renderVerdictFlip(sea, pdx, lang)}
+    ${renderCompareDecisionBanners(comp, lang)}
     <div class="risk-meter-box">
       <p class="mrf-note" style="margin: 0"><strong>${escapeHtml(t(lang, "eval.keyOrdinance"))}</strong> ${escapeHtml(comp.divergenceSummary)}</p>
       <p class="mrf-note"><strong>${escapeHtml(t(lang, "gauge.physics"))}</strong> ${escapeHtml(sea.mrfFailureMode)}</p>
@@ -820,9 +853,29 @@ export function renderPrintReport(vm, batchResult, lang = "en") {
 export function renderPractice(view, lang = "en") {
   if (!view) return "";
   if (view.done) {
+    const score = view.score;
+    let recap = "";
+    if (score && score.rounds.length > 0) {
+      const rows = score.rounds
+        .map((entry, i) => {
+          const n = i + 1;
+          const correctBin = verdictFor(entry.correctStream, lang).word;
+          const chosenBin = verdictFor(entry.selected, lang).word;
+          const line = entry.isCorrect
+            ? t(lang, "practice.roundCorrect", { n })
+            : `${t(lang, "practice.roundWrong", { n, bin: correctBin })} ${t(lang, "practice.yourAnswer", { bin: chosenBin })}`;
+          return `<li class="practice-score-row ${entry.isCorrect ? "is-correct" : "is-wrong"}">${escapeHtml(line)}</li>`;
+        })
+        .join("");
+      recap = `
+        <p class="practice-score-summary" role="status">${escapeHtml(t(lang, "practice.score", { correct: score.correct, total: score.total }))}</p>
+        <p class="practice-review-heading">${escapeHtml(t(lang, "practice.reviewHeading"))}</p>
+        <ul class="practice-score-list">${rows}</ul>`;
+    }
     return `
       <div class="practice-block practice-done">
         <p class="practice-feedback" role="status">${escapeHtml(t(lang, "practice.done"))}</p>
+        ${recap}
         <div class="practice-actions">
           <button type="button" class="text-btn practice-btn" data-action="practice-reset">${escapeHtml(t(lang, "practice.reset"))}</button>
           <a href="#guide-heading" class="text-btn practice-btn practice-guide-link">${escapeHtml(t(lang, "nav.guide"))}</a>
@@ -867,6 +920,37 @@ export function renderPractice(view, lang = "en") {
       ${feedback}
       ${actions}
       <a href="#item-search" class="practice-find" data-action="practice-find">${escapeHtml(t(lang, "practice.find"))}</a>
+    </div>`;
+}
+
+/**
+ * Printable fridge-magnet quick reference: a compact grid of common household
+ * items with both cities' color-coded verdict chips. Designed to print on one
+ * page, get cut along the lines, and stuck on a fridge. All verdicts are
+ * computed live by the engine, so the magnet never drifts from the snapshot.
+ */
+export function renderFridgeMagnet(items, lang = "en") {
+  if (!Array.isArray(items) || items.length === 0) return "";
+  const rows = items
+    .map((item) => {
+      const differClass = item.citiesDiffer ? " fridge-row-differ" : "";
+      return `
+      <div class="fridge-row${differClass}" data-material="${escapeHtml(item.materialId)}">
+        <span class="fridge-item-name">${escapeHtml(item.title)}</span>
+        <span class="fridge-city-cell">${renderVerdictChip(item.seattle.stream, "", lang)}</span>
+        <span class="fridge-city-cell">${renderVerdictChip(item.portland.stream, "", lang)}</span>
+      </div>`;
+    })
+    .join("");
+  return `
+    <div class="fridge-magnet" role="table" aria-label="${escapeHtml(t(lang, "fridge.heading"))}">
+      <div class="fridge-head" role="row">
+        <span class="fridge-head-cell" role="columnheader">${escapeHtml(t(lang, "fridge.col.item"))}</span>
+        <span class="fridge-head-cell" role="columnheader">${escapeHtml(t(lang, "fridge.col.sea"))}</span>
+        <span class="fridge-head-cell" role="columnheader">${escapeHtml(t(lang, "fridge.col.pdx"))}</span>
+      </div>
+      ${rows}
+      <p class="fridge-footer">${escapeHtml(t(lang, "fridge.footer"))}</p>
     </div>`;
 }
 

@@ -19,6 +19,9 @@ A child who learns to put a clean glass jar in Seattle’s mixed recycling cart 
 BinCheck is a static web page. Look an item up by barcode, by the resin number stamped on it, or by material, set its condition, and it returns the disposal stream for Seattle, for Portland, or for both cities side by side.
 
 - **A verdict with its evidence.** Every answer names the field of the city rules it came from and quotes that field. Each quote is labelled as the city's own words, as a rule the app applied, or as an estimate where no published rule names the item.
+- **A decision-first action banner.** Every result leads with one plain-language sentence: "Do this now: put it in the Seattle recycling cart." Color-coded to the verdict, in English and Spanish, before any technical detail.
+- **A printable fridge-magnet quick reference.** Ten common household items with both cities' color-coded verdicts on one printed page, designed to be cut out and stuck on a fridge.
+- **A practice challenge with a score recap.** Three sorting questions for families, now with a cumulative score and per-round review at the end.
 - **The city line made visible.** When the two cities disagree, a banner says so. Of 60 everyday items, 9 sort differently in the two cities.
 - **A contamination calculator and a virtual cart.** Up to 5 copies of an item go into a cart of up to 40 clean bottles. The load status follows the worst item, so one lithium battery among 30 clean bottles still flags the load.
 - **Batch inspection.** Paste or upload up to 500 rows of CSV. Rows the app cannot identify are listed as errors and never guessed.
@@ -49,7 +52,7 @@ The rules are a dated snapshot of the two cities' published pages, dated 2026-12
 
 ## Accomplishments
 
-- **645 automated tests and 180 headless browser checks pass**, in English and in Spanish, at a desktop, a tablet and a phone width.
+- **685 automated tests and 180 headless browser checks pass**, in English and in Spanish, at a desktop, a tablet and a phone width.
 - **The engine agrees with the published rules on every scored reference check.** It names the published bin in 96 of 96 checks. A rule that trusts the resin stamp alone names it in 36 of 96.
 - **The benchmark reproduces.** It scores 35 cases across 70 city evaluations with 0 false positives and 0 false negatives, catches 3,024 of 3,024 single-digit barcode errors, and catches 226 of 245 adjacent digit swaps. Every swap it misses exchanges two digits that differ by 5, a known blind spot of the barcode's own check formula.
 - **Every city page the rules rest on was reachable on 2026-12-28.** All 8 pages answered HTTP 200 and carried their pinned phrases.
@@ -87,7 +90,7 @@ Measured on 2026-12-29 (UTC) on Node v26.8.1.
 
 | Number | Source |
 |---|---|
-| 645 automated tests passing | `npm test` |
+| 685 automated tests passing | `npm test` |
 | 180 headless Chromium checks passing at 1440x900, 820x1180 and 390x844 | `npm run audit` |
 | 28 in-page self-tests | `SELF_TESTS` in `js/bincheck-selftest.js`, run by the same file's `run` function |
 | 8 city pages answering HTTP 200 and carrying their phrases | `npm run verify:live` |

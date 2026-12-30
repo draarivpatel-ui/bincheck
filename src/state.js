@@ -124,6 +124,7 @@ export function createInitialState(overrides = {}) {
     notice: "",
     practiceRound: 0,
     practiceSelected: null,
+    practiceAnswers: [],
     ...overrides
   };
 }
@@ -563,11 +564,18 @@ export function reduce(state, action) {
       // Record a guess for the current round. Rejects unknown streams,
       // duplicate answers and guesses past the last round. No score, no
       // storage, no URL change: the round is transient session state only.
+      // The raw answer is appended to practiceAnswers; correctness is derived
+      // later by selectPracticeScore so the reducer never hard-codes an answer.
       const round = PRACTICE_ROUNDS[state.practiceRound];
       if (!round) return state;
       if (!round.choices.includes(action.stream)) return state;
       if (state.practiceSelected !== null) return state;
-      return { ...state, practiceSelected: action.stream, notice: "" };
+      return {
+        ...state,
+        practiceSelected: action.stream,
+        practiceAnswers: [...state.practiceAnswers, { roundIndex: state.practiceRound, stream: action.stream }],
+        notice: ""
+      };
     }
     case "PRACTICE_NEXT": {
       if (state.practiceSelected === null) return state;
@@ -578,8 +586,8 @@ export function reduce(state, action) {
       return { ...state, practiceRound: nextRound, practiceSelected: null, notice: "" };
     }
     case "PRACTICE_RESET": {
-      if (state.practiceRound === 0 && state.practiceSelected === null) return state;
-      return { ...state, practiceRound: 0, practiceSelected: null, notice: "" };
+      if (state.practiceRound === 0 && state.practiceSelected === null && state.practiceAnswers.length === 0) return state;
+      return { ...state, practiceRound: 0, practiceSelected: null, practiceAnswers: [], notice: "" };
     }
     case "CLEAR_NOTICE": {
       return state.notice === "" ? state : { ...state, notice: "" };
@@ -693,8 +701,9 @@ export function selectPracticeView(state) {
   if (!reference || reference.error || !Array.isArray(reference.items)) return null;
   const round = PRACTICE_ROUNDS[state.practiceRound];
   if (!round) {
-    // All rounds complete: show the done state with a reset path.
-    return { done: true, round: null, selected: null, correctStream: null, seaBin: null, pdxBin: null, itemId: null };
+    // All rounds complete: show the done state with a reset path and the
+    // cumulative score recap derived from the recorded answers.
+    return { done: true, round: null, selected: null, correctStream: null, seaBin: null, pdxBin: null, itemId: null, score: selectPracticeScore(state) };
   }
   const item = reference.items.find((entry) => entry.id === round.itemId);
   if (!item) return null;
@@ -715,8 +724,42 @@ export function selectPracticeView(state) {
     seaBin,
     pdxBin,
     itemId: round.itemId,
-    otherCityBin: otherRow && otherRow.covered ? otherRow.guideBin : null
+    otherCityBin: otherRow && otherRow.covered ? otherRow.guideBin : null,
+    score: null
   };
+}
+
+/**
+ * Derives the cumulative practice score from the recorded answers and the
+ * reference check. Returns null when the reference check is unavailable or
+ * any answered round lacks a guideBin (the same hide condition as the
+ * practice block itself). Each round entry carries the selected stream, the
+ * correct stream and whether they match. Correctness is always read from
+ * referenceResult, never from a typed constant.
+ */
+export function selectPracticeScore(state) {
+  const reference = state.referenceResult;
+  if (!reference || reference.error || !Array.isArray(reference.items)) return null;
+  const answers = Array.isArray(state.practiceAnswers) ? state.practiceAnswers : [];
+  if (answers.length === 0) return null;
+  const rounds = [];
+  for (const answer of answers) {
+    const round = PRACTICE_ROUNDS[answer.roundIndex];
+    if (!round) return null;
+    const item = reference.items.find((entry) => entry.id === round.itemId);
+    const cityRow = item && item.cities ? item.cities[round.city] : null;
+    if (!cityRow || !cityRow.covered || cityRow.guideBin === null) return null;
+    if (cityRow.engineBin !== cityRow.guideBin) return null;
+    rounds.push({
+      roundIndex: answer.roundIndex,
+      itemId: round.itemId,
+      selected: answer.stream,
+      correctStream: cityRow.guideBin,
+      isCorrect: answer.stream === cityRow.guideBin
+    });
+  }
+  const correct = rounds.filter((entry) => entry.isCorrect).length;
+  return { correct, total: rounds.length, rounds };
 }
 
 /**

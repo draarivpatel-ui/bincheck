@@ -108,6 +108,8 @@ test("i18n: the only untranslated values are the known language-neutral set", ()
     "diff.weight",
     "evidence.material",
     "evidence.sev.error",
+    "fridge.col.pdx",
+    "fridge.col.sea",
     "gauge.score",
     "group.language",
     "guide.dl.pdx",

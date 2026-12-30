@@ -18,9 +18,10 @@ import {
   renderImpact,
   renderIdentificationPrompt,
   renderPractice,
+  renderFridgeMagnet,
   escapeHtml
 } from "./render.js";
-import { searchItems, computeContaminationImpact } from "./insights.js";
+import { searchItems, computeContaminationImpact, buildFridgeMagnetItems } from "./insights.js";
 import {
   t,
   normalizeLang,
@@ -220,7 +221,8 @@ export function createApp({ document: doc, window: win, deps = {} }) {
     selftestOutput: doc.getElementById("selftest-output"),
     referenceOutput: doc.getElementById("reference-output"),
     heroReferenceLine: doc.getElementById("hero-reference-line"),
-    practiceContainer: doc.getElementById("practice-container")
+    practiceContainer: doc.getElementById("practice-container"),
+    fridgeGrid: doc.getElementById("fridge-magnet-grid")
   };
   const cascadeSliders = [...doc.querySelectorAll("[data-cascade]")];
   const cascadeValueEls = new Map(
@@ -553,6 +555,9 @@ export function createApp({ document: doc, window: win, deps = {} }) {
     els.referenceOutput.innerHTML = renderReferenceCheck(state.referenceResult, lang);
     if (els.practiceContainer) {
       els.practiceContainer.innerHTML = renderPractice(selectPracticeView(state), lang);
+    }
+    if (els.fridgeGrid) {
+      els.fridgeGrid.innerHTML = renderFridgeMagnet(buildFridgeMagnetItems(lang), lang);
     }
     const reference = state.referenceResult;
     const heroLineReady = Boolean(reference && !reference.error);
