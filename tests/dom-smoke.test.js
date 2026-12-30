@@ -150,3 +150,10 @@ test("DOM Smoke 20: engine evaluation & jurisdiction comparison produce clean st
     assert.ok(single.prepSteps.length >= 2);
   }
 });
+
+test("DOM Smoke 21: Inspect an item nav link targets the search section, not the barcode inspector", () => {
+  const navMatch = indexHtml.match(/<a class="nav-link" href="#([^"]+)" data-i18n="nav\.inspect">/);
+  assert.ok(navMatch, "Inspect an item nav link not found");
+  assert.equal(navMatch[1], "quick-demo-heading", "Inspect an item must land on the search section (#quick-demo-heading), not the barcode inspector (#lookup-heading)");
+  assert.ok(indexHtml.includes('id="quick-demo-heading"'), "Target #quick-demo-heading must exist in index.html");
+});
