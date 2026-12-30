@@ -73,7 +73,7 @@ The rules are a dated snapshot of the two cities' published pages, dated 2026-12
 
 ## AI disclosure
 
-AI coding tools wrote most of the code and tests under solo human direction. The app applies saved rules locally.
+AI coding tools wrote most of the code and tests. The app applies saved rules locally.
 
 ## Built with
 

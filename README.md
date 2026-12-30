@@ -162,7 +162,7 @@ The suite covers the engine and GS1 math (45), the reducer, view model, share li
 
 ## AI disclosure
 
-AI coding tools wrote most of the code and tests under solo human direction. Every recycling rule, benchmark figure, and offline source check is deterministic and verified by the automated test suite.
+AI coding tools wrote most of the code and tests. Every recycling rule, benchmark figure, and offline source check is deterministic and verified by the automated test suite.
 
 ## License
 
