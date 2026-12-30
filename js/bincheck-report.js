@@ -15,6 +15,7 @@ import {
 } from "./bincheck-engine.js";
 import {
   assessEvidence,
+  inspectionBlocker,
   RULES_SNAPSHOT_META,
   CITY_IDS
 } from "./bincheck-validate.js";
@@ -30,6 +31,65 @@ export const INSPECTION_REPORT_CSV_COLUMNS = Object.freeze(["section", "field", 
 export function buildInspectionReport(query = {}) {
   const assessment = assessEvidence(query);
   const normalized = assessment.query;
+  const blocker = inspectionBlocker(assessment);
+  const check = normalized.barcode ? validateBarcodeCheckDigit(normalized.barcode) : null;
+
+  const identification = {
+    basis: assessment.basis,
+    basisLabel: assessment.basisLabel,
+    confidence: assessment.confidence,
+    confidenceReason: assessment.confidenceReason,
+    issues: assessment.issues.map((entry) => ({ code: entry.code, severity: entry.severity, message: entry.message })),
+    blocked: blocker ? blocker.kind : null
+  };
+
+  const baseReport = {
+    schema: INSPECTION_REPORT_SCHEMA,
+    tool: "BinCheck",
+    rulesSnapshot: { ...RULES_SNAPSHOT_META },
+    generatedOn: null,
+    input: {
+      barcode: normalized.barcode ?? "",
+      materialId: normalized.materialId ?? "",
+      resinCode: normalized.resinCode ?? "",
+      condition: normalized.condition ?? "clean"
+    },
+    identification,
+    barcode: check
+      ? {
+          format: check.format,
+          valid: check.valid,
+          normalized: check.normalized,
+          ean13: check.ean13,
+          expectedCheckDigit: check.expectedCheckDigit,
+          actualCheckDigit: check.actualCheckDigit,
+          reason: check.reason
+        }
+      : null
+  };
+
+  // When the item identity is unresolved, the report carries the diagnostic
+  // trail and the check-digit math but no city decisions: a blocked item must
+  // never export a bin recommendation.
+  if (blocker) {
+    return {
+      ...baseReport,
+      item: {
+        title: "",
+        materialId: normalized.materialId ?? "",
+        matchedProduct: assessment.catalogProduct
+          ? {
+              upc: assessment.catalogProduct.upc,
+              brand: assessment.catalogProduct.brand,
+              productName: assessment.catalogProduct.productName,
+              packagingSummary: assessment.catalogProduct.packagingSummary
+            }
+          : null
+      },
+      cities: null,
+      comparison: null
+    };
+  }
 
   const cities = Object.fromEntries(
     CITY_IDS.map((cityId) => {
@@ -56,37 +116,9 @@ export function buildInspectionReport(query = {}) {
   );
 
   const comparison = compareJurisdictions(normalized);
-  const check = normalized.barcode ? validateBarcodeCheckDigit(normalized.barcode) : null;
 
   return {
-    schema: INSPECTION_REPORT_SCHEMA,
-    tool: "BinCheck",
-    rulesSnapshot: { ...RULES_SNAPSHOT_META },
-    generatedOn: null,
-    input: {
-      barcode: normalized.barcode ?? "",
-      materialId: normalized.materialId ?? "",
-      resinCode: normalized.resinCode ?? "",
-      condition: normalized.condition ?? "clean"
-    },
-    identification: {
-      basis: assessment.basis,
-      basisLabel: assessment.basisLabel,
-      confidence: assessment.confidence,
-      confidenceReason: assessment.confidenceReason,
-      issues: assessment.issues.map((entry) => ({ code: entry.code, severity: entry.severity, message: entry.message }))
-    },
-    barcode: check
-      ? {
-          format: check.format,
-          valid: check.valid,
-          normalized: check.normalized,
-          ean13: check.ean13,
-          expectedCheckDigit: check.expectedCheckDigit,
-          actualCheckDigit: check.actualCheckDigit,
-          reason: check.reason
-        }
-      : null,
+    ...baseReport,
     item: {
       title: comparison.itemTitle,
       materialId: comparison.materialId,
@@ -137,9 +169,6 @@ export function inspectionReportToCsv(report) {
   const add = (section, field, seattle = "", portland = "") => {
     lines.push([section, field, seattle, portland].map(reportCsvCell).join(","));
   };
-  const sea = report.cities["seattle-wa"];
-  const pdx = report.cities["portland-or"];
-  const citations = (city) => city.citations.map((cite) => `${cite.ruleId} (${cite.kind}): ${cite.quote}`).join(" | ");
 
   add("meta", "tool", report.tool);
   add("meta", "schema", report.schema);
@@ -152,12 +181,26 @@ export function inspectionReportToCsv(report) {
   add("identification", "confidence", report.identification.confidence);
   add("identification", "confidence_reason", report.identification.confidenceReason);
   add("identification", "issues", report.identification.issues.map((entry) => `${entry.severity}:${entry.code}`).join(";"));
+  if (report.identification.blocked) {
+    add("identification", "blocked", report.identification.blocked);
+  }
   if (report.barcode) {
     add("barcode", "format", report.barcode.format);
     add("barcode", "valid", report.barcode.valid ? "yes" : "no");
     add("barcode", "normalized", report.barcode.normalized);
     add("barcode", "check_digit", `expected ${report.barcode.expectedCheckDigit}, found ${report.barcode.actualCheckDigit}`);
   }
+
+  // A blocked report emits diagnostics only: no item title, no city results,
+  // no comparison. The identification trail above is the whole export.
+  if (!report.cities) {
+    return `${lines.join("\r\n")}\r\n`;
+  }
+
+  const sea = report.cities["seattle-wa"];
+  const pdx = report.cities["portland-or"];
+  const citations = (city) => city.citations.map((cite) => `${cite.ruleId} (${cite.kind}): ${cite.quote}`).join(" | ");
+
   add("item", "title", report.item.title);
   add("item", "material_id", report.item.materialId);
   if (report.item.matchedProduct) {

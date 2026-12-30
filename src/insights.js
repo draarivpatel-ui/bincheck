@@ -52,22 +52,22 @@ export const LOAD_THRESHOLDS = Object.freeze({ moderate: 25, high: 55, reject: 8
  * actually type.
  */
 const MATERIAL_SEARCH_ALIASES = {
-  "resin-1-pet": "water bottle soda bottle clear plastic pet pete drink beverage gatorade sparkling",
+  "resin-1-pet": "water bottle soda bottle clear plastic pet pete drink beverage gatorade sparkling juice",
   "resin-2-hdpe": "plastic milk jug detergent shampoo bleach laundry cleaner opaque gallon",
   "resin-3-pvc": "plastic pvc vinyl pipe plumbing blister pack shower curtain tubing",
   "resin-4-ldpe-film": "plastic bag grocery bag film wrap shrink bubble bread dry cleaning ziplock sandwich baggie saran cling bagged",
   "resin-5-pp": "plastic yogurt tub takeout container black tray deli butter margarine tupperware food medicine caps lids lid foil peel",
   "resin-6-ps-foam": "plastic styrofoam foam cup clamshell takeout egg carton packing peanuts solo disposable party to-go",
   "resin-7-other": "plastic chip bag juice pouch multi layer compostable pla bioplastic ice cream carton coated paperboard tetra pak coffee cup paper hot",
-  "glass-jar-bottle": "glass jar bottle wine beer drinking intact unbroken",
+  "glass-jar-bottle": "glass jar bottle wine beer drinking intact unbroken pickle salsa pasta sauce condiment",
   "broken-glass-ceramic": "broken glass drinking shattered mirror pyrex ceramic mug plate dish glassware cracked cup",
   "aluminum-steel-can": "aluminum can steel tin soda crushed soup bean food aerosol spray",
   "soiled-foil-tray": "aluminum foil tray pan baking tin reynolds greasy",
   "clean-cardboard-paper": "cardboard box paper newspaper magazine office shredded cereal mailer amazon shipping moving corrugated mail junk",
   "greasy-pizza-box": "pizza box greasy cardboard oily stained delivery",
   "lithium-household-battery": "battery batteries lithium ion aa aaa rechargeable button cell alkaline duracell energizer batery battary",
-  "electronics-ewaste": "electronics ewaste cords cables chargers tv television computer monitor toaster appliance christmas lights string phone laptop",
-  "yard-trimmings-brush": "yard leaves grass clippings branches brush tree trimmings lawn garden",
+  "electronics-ewaste": "electronics ewaste cords cables chargers tv television computer monitor toaster appliance christmas lights string phone laptop laptops",
+  "yard-trimmings-brush": "yard leaves grass clippings branches brush tree trimmings lawn garden prunings twigs hedge",
   "liquid-full-bottle": "half full liquid juice soda water leftover"
 };
 
@@ -101,9 +101,10 @@ const CATALOG_SEARCH_ALIASES = {
 };
 
 /**
- * Filler words that carry no item signal. Condition words (rinsed, greasy,
- * empty) are dropped too: condition is a separate control, not search text.
- * Kept "can", "box", "broken" and "bag" out on purpose: they pick materials.
+ * Filler words that carry no item signal. Condition words are NOT stopwords:
+ * they are extracted by parseSearchIntent before this list is applied, so a
+ * resident's "broken" or "grasoso" reaches the engine as a condition instead
+ * of vanishing from the query.
  */
 const SEARCH_STOPWORDS = new Set([
   "a", "an", "the", "in", "on", "of", "with", "and", "or", "to", "for", "from",
@@ -111,16 +112,138 @@ const SEARCH_STOPWORDS = new Set([
   "be", "are", "was", "at", "by", "out", "up", "still", "i", "me", "we", "you",
   "your", "some", "any", "all", "how", "what", "which", "where", "number", "code",
   "symbol", "type", "kind", "sort", "item", "thing", "stuff",
-  "rinsed", "rinse", "washed", "clean", "dirty", "greasy", "oily", "empty",
-  "half", "full", "filled", "leftover", "used", "new", "old", "unused", "open",
+  "rinsed", "rinse", "washed", "clean", "dirty", "empty",
+  "used", "new", "old", "unused", "open",
   "opened", "unopened", "wet", "dry",
   "el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "en",
   "con", "sin", "para", "por", "que", "es", "son", "al", "se", "lo", "su",
   "sus", "mi", "mis", "tu", "tus", "yo", "nosotros", "usted", "ustedes",
   "como", "mas", "muy", "ya", "hay", "este", "esta", "estos", "estas",
-  "limpio", "limpia", "sucio", "sucia", "grasoso", "grasosa", "vacio", "vacia",
-  "lleno", "llena", "roto", "rota", "nuevo", "nueva", "usado", "usada"
+  "limpio", "limpia", "vacio", "vacia",
+  "nuevo", "nueva", "usado", "usada"
 ]);
+
+/* ---------------- condition intent parsing ----------------
+ * Whole-word condition phrases in both languages, matched before stopword
+ * removal so "broken glass jar" resolves the broken path instead of dropping
+ * "broken" as filler. Negation is handled first: "unbroken" and "sin grasa"
+ * must not trigger the condition they contain.
+ */
+
+const CONDITION_PHRASES = Object.freeze([
+  // broken: whole words only, so "unbroken" never matches
+  { condition: "broken", phrases: ["broken", "shattered", "smashed", "cracked", "roto", "rota", "quebrado", "quebrada", "estropeado", "estropeada"] },
+  // liquid-full: multi-word phrases first so "half full" wins over "full"
+  { condition: "liquid-full", phrases: ["half full", "half-full", "still full", "still a third full", "contains liquid", "with liquid", "leftover liquid", "full of liquid", "medio lleno", "media llena", "medio llena", "con liquido", "lleno de liquido", "llena de liquido", "aun contiene liquido", "todavia contiene liquido", "lleno", "llena"] },
+  // greasy: food or grease soiling
+  { condition: "greasy", phrases: ["greasy", "grease", "oily", "food-soiled", "food soiled", "soiled", "grease-stained", "grasoso", "grasosa", "grasa", "aceitoso", "aceitosa", "manchado", "manchada", "manchado de grasa", "sucio de grasa", "sucia de grasa"] }
+]);
+
+const NEGATION_PREFIXES = Object.freeze(["un", "not", "no", "sin", "non"]);
+
+/**
+ * Exception phrases that name a saved-rule case outside the four condition
+ * values. Detected before generic matching so the saved city clause is shown
+ * instead of a guessed verdict.
+ */
+const SEARCH_EXCEPTIONS = Object.freeze([
+  { id: "soiledFilm", phrases: ["dirty plastic bag", "soiled plastic bag", "dirty grocery bag", "bolsa de plastico sucia", "bolsa sucia", "bolsa de supermercado sucia"] },
+  { id: "soiledPizza", phrases: ["food-soiled pizza box", "food soiled pizza box", "caja de pizza con restos de comida", "caja de pizza sucia de comida"] },
+  { id: "frozenPizza", phrases: ["frozen pizza box", "caja de pizza congelada"] }
+]);
+
+function foldPunctuation(value) {
+  return foldText(value).replace(/[\u2010-\u2015-]/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+}
+
+/** True when the term is a negated form of the phrase (unbroken, sin grasa). */
+function isNegated(term, phrase) {
+  if (term === phrase) return false;
+  for (const prefix of NEGATION_PREFIXES) {
+    if (term === `${prefix}${phrase}`) return true;
+  }
+  return false;
+}
+
+/** True when a standalone negation word immediately precedes the phrase. */
+function hasNegationBefore(words, index) {
+  if (index <= 0) return false;
+  return NEGATION_PREFIXES.includes(words[index - 1]);
+}
+
+/**
+ * Pure parse of a resident's search text into search terms, a detected
+ * condition and any saved-rule exception. Returns
+ * { terms, condition, exception, normalized }.
+ *   terms      folded words after stopword removal, for index matching.
+ *              Uses the same folding as the original search so hostile or
+ *              punctuation-laden queries behave exactly as before.
+ *   condition  "clean" | "greasy" | "liquid-full" | "broken" | null
+ *   exception  { id } when a saved-rule exception phrase was detected
+ *   normalized the foldText-normalized query string
+ *
+ * Condition and exception phrases are matched against a punctuation-folded
+ * copy of the query so "half-full" and "half full" both resolve, while the
+ * terms used for index matching keep their original characters.
+ */
+export function parseSearchIntent(rawQuery) {
+  const normalized = foldText(rawQuery).trim();
+  if (!normalized) {
+    return { terms: [], condition: null, exception: null, normalized: "" };
+  }
+  const matchText = foldPunctuation(rawQuery);
+  const words = normalized.split(/\s+/).filter(Boolean);
+  const matchWords = matchText.split(" ").filter(Boolean);
+
+  // Exceptions first: they name a saved-rule case, not a generic condition.
+  for (const exception of SEARCH_EXCEPTIONS) {
+    for (const phrase of exception.phrases) {
+      if (matchText.includes(foldPunctuation(phrase))) {
+        return { terms: [], condition: null, exception: { id: exception.id }, normalized };
+      }
+    }
+  }
+
+  // Condition detection on whole words, negation-aware. Multi-word phrases
+  // are checked against the joined string; single words against each term.
+  let condition = null;
+  const consumed = new Set();
+  for (const entry of CONDITION_PHRASES) {
+    for (const phrase of entry.phrases) {
+      const foldedPhrase = foldPunctuation(phrase);
+      const phraseWords = foldedPhrase.split(" ").filter(Boolean);
+      if (phraseWords.length > 1) {
+        if (matchText.includes(foldedPhrase)) {
+          condition = entry.condition;
+          phraseWords.forEach((w) => consumed.add(w));
+          break;
+        }
+      } else if (matchWords.includes(foldedPhrase) && !matchWords.some((w) => isNegated(w, foldedPhrase))) {
+        // Also check for a standalone negation word immediately before the phrase.
+        const idx = matchWords.indexOf(foldedPhrase);
+        if (!hasNegationBefore(matchWords, idx)) {
+          condition = entry.condition;
+          consumed.add(foldedPhrase);
+          break;
+        }
+      }
+    }
+    if (condition) break;
+  }
+
+  // Terms use the original foldText words (not the punctuation-folded copy) so
+  // index matching behaves exactly as before for non-condition queries.
+  const terms = words
+    .filter((w) => {
+      const folded = foldPunctuation(w);
+      return !consumed.has(folded) && !SEARCH_STOPWORDS.has(w) && !SEARCH_STOPWORDS.has(folded);
+    })
+    .slice(0, 8);
+
+  return { terms, condition, exception: null, normalized };
+}
+
+/* ---------------- end condition intent parsing ---------------- */
 
 let searchIndex = null;
 
@@ -215,22 +338,56 @@ function buildSearchIndex() {
 }
 
 /**
+ * Materials that can carry each non-clean condition. Used to filter
+ * incompatible candidates so "broken glass" never surfaces a PET bottle.
+ */
+const CONDITION_COMPATIBLE = Object.freeze({
+  broken: new Set(["glass-jar-bottle", "broken-glass-ceramic"]),
+  "liquid-full": new Set(["resin-1-pet", "resin-2-hdpe", "liquid-full-bottle"]),
+  greasy: new Set(["clean-cardboard-paper", "greasy-pizza-box", "soiled-cardboard-paper", "soiled-foil-tray", "resin-5-pp"])
+});
+
+/**
+ * Applies a detected condition to a search hit's base query, returning a fresh
+ * query object. Returns null when the condition is incompatible with the hit's
+ * material, so the candidate can be filtered out.
+ */
+function applyConditionToQuery(baseQuery, condition) {
+  if (!condition || condition === "clean") {
+    return { ...baseQuery, condition: baseQuery.condition || "clean" };
+  }
+  const materialId = baseQuery.materialId || null;
+  const compatible = CONDITION_COMPATIBLE[condition];
+  if (compatible && materialId && !compatible.has(materialId)) {
+    // A barcode hit inherits its catalog material; check that too.
+    return null;
+  }
+  return { ...baseQuery, condition };
+}
+
+/**
  * Instant search over the 28 demo catalog products and 17 material categories.
  * Every whitespace-separated term must appear, matching on singular forms,
- * aliases and resin stamps after diacritic folding. When no entry matches
- * every term, the strongest partial matches are returned flagged `partial`
- * instead of a dead end. Results carry the verdict for both cities so a
- * divergence is visible before anything is opened.
+ * aliases and resin stamps after diacritic folding. Condition words are parsed
+ * out first by parseSearchIntent and applied to each hit's engine query, so
+ * "broken glass jar" routes through the broken-glass path in both cities.
+ * When no entry matches every term, the strongest partial matches are returned
+ * flagged `partial` instead of a dead end. Results carry the verdict for both
+ * cities so a divergence is visible before anything is opened.
  */
 export function searchItems(rawQuery, { limit = 8, lang = "en" } = {}) {
-  const q = foldText(rawQuery).trim();
-  if (!q) return { query: "", total: 0, results: [], partial: false };
+  const intent = parseSearchIntent(rawQuery);
+  const q = intent.normalized;
+  if (!q) return { query: "", total: 0, results: [], partial: false, condition: null, exception: null };
+  if (intent.exception) {
+    return { query: q, total: 0, results: [], partial: false, condition: null, exception: intent.exception };
+  }
   if (!searchIndex) searchIndex = buildSearchIndex();
-  const terms = q
-    .split(/\s+/)
-    .filter((t) => t && !SEARCH_STOPWORDS.has(t))
-    .slice(0, 8);
-  if (terms.length === 0) return { query: q, total: 0, results: [], partial: false };
+  const terms = intent.terms;
+  if (terms.length === 0) {
+    // Only condition words were typed; fall back to listing compatible materials.
+    if (!intent.condition) return { query: q, total: 0, results: [], partial: false, condition: null, exception: null };
+  }
 
   const scored = [];
   for (const entry of searchIndex) {
@@ -243,14 +400,19 @@ export function searchItems(rawQuery, { limit = 8, lang = "en" } = {}) {
         weight += w;
       }
     }
-    if (matched === 0) continue;
+    if (matched === 0 && terms.length > 0) continue;
+    // Filter candidates incompatible with the detected condition.
+    if (intent.condition && intent.condition !== "clean") {
+      const hitQuery = applyConditionToQuery(entry.query, intent.condition);
+      if (hitQuery === null) continue;
+    }
     const title = foldText(entry.title);
-    const titleRank = title.startsWith(terms[0]) ? 0 : title.includes(terms[0]) ? 1 : 2;
+    const titleRank = terms.length > 0 ? (title.startsWith(terms[0]) ? 0 : title.includes(terms[0]) ? 1 : 2) : 2;
     scored.push({ entry, matched, weight, titleRank });
   }
 
   const full = scored.filter((s) => s.matched === terms.length);
-  const usePartial = full.length === 0;
+  const usePartial = full.length === 0 && terms.length > 0;
   const pool = usePartial
     ? scored.filter((s) => s.matched >= Math.max(1, Math.ceil(terms.length / 2)) || s.weight >= 2)
     : full;
@@ -263,8 +425,9 @@ export function searchItems(rawQuery, { limit = 8, lang = "en" } = {}) {
       a.entry.title.localeCompare(b.entry.title)
   );
   const results = pool.slice(0, limit).map(({ entry }) => {
-    const sea = evaluateItemDisposal({ ...entry.query, city: "seattle-wa" });
-    const pdx = evaluateItemDisposal({ ...entry.query, city: "portland-or" });
+    const hitQuery = applyConditionToQuery(entry.query, intent.condition) || { ...entry.query };
+    const sea = evaluateItemDisposal({ ...hitQuery, city: "seattle-wa" });
+    const pdx = evaluateItemDisposal({ ...hitQuery, city: "portland-or" });
     let title = entry.title;
     let sub = entry.sub;
     if (normalizeLang(lang) === "es") {
@@ -277,17 +440,24 @@ export function searchItems(rawQuery, { limit = 8, lang = "en" } = {}) {
         sub = t("es", "search.categorySub");
       }
     }
+    // Use the resolved category title when the hit's condition transforms the
+    // material (for example a clean glass jar searched as broken).
+    if (intent.condition && intent.condition !== "clean" && sea.materialId !== entry.query.materialId) {
+      title = normalizeLang(lang) === "es" ? materialTitleEs(sea.materialId) : (MATERIAL_CATEGORIES[sea.materialId] ? MATERIAL_CATEGORIES[sea.materialId].title : title);
+    }
     return {
       kind: entry.kind,
       value: entry.value,
       title,
       sub,
+      query: hitQuery,
+      condition: intent.condition,
       seattle: { stream: sea.stream, verdict: verdictFor(sea.stream, lang), risk: sea.contaminationRiskScore },
       portland: { stream: pdx.stream, verdict: verdictFor(pdx.stream, lang), risk: pdx.contaminationRiskScore },
       citiesDiffer: sea.stream !== pdx.stream
     };
   });
-  return { query: q, total: pool.length, results, partial: usePartial && results.length > 0 };
+  return { query: q, total: pool.length, results, partial: usePartial && results.length > 0, condition: intent.condition, exception: null };
 }
 
 function clampInt(value, min, max, fallback) {

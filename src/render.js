@@ -18,7 +18,7 @@ import {
   CITE_KIND_LABELS_ES,
   EVIDENCE_BASES_ES
 } from "../js/bincheck-i18n.js";
-import { SHORTCUTS } from "./state.js";
+import { SHORTCUTS, PRACTICE_ROUNDS } from "./state.js";
 import { verdictFor, LOAD_THRESHOLDS } from "./insights.js";
 
 export function escapeHtml(value) {
@@ -123,6 +123,10 @@ export function renderVerdictChip(stream, prefix = "", lang = "en") {
 /** Instant search results: one button per match, with both cities' verdicts. */
 export function renderSearchResults(result, lang = "en") {
   if (!result.query) return "";
+  if (result.exception) {
+    const noteKey = `search.${result.exception.id}`;
+    return `<p class="search-empty search-exception">${escapeHtml(t(lang, noteKey))}</p><p class="search-more">${escapeHtml(t(lang, "search.chooseMatch"))}</p>`;
+  }
   if (result.results.length === 0) {
     return `<p class="search-empty">${escapeHtml(t(lang, "search.noMatch", { query: result.query }))}</p>`;
   }
@@ -131,14 +135,18 @@ export function renderSearchResults(result, lang = "en") {
     result.total > result.results.length
       ? `<p class="search-more tabular">${escapeHtml(t(lang, "search.showing", { shown: result.results.length, total: result.total }))}</p>`
       : "";
-  return `${partialNote}<ul class="search-list" role="list">${result.results
+  const conditionNote =
+    result.condition && result.condition !== "clean"
+      ? `<p class="search-more tabular search-condition-note">${escapeHtml(t(lang, "search.condition", { condition: result.condition }))}</p>`
+      : "";
+  return `${conditionNote}${partialNote}<ul class="search-list" role="list">${result.results
     .map(
       (r, i) => `
       <li>
         <button type="button" class="search-hit${r.citiesDiffer ? " cities-differ" : ""}" data-action="search-pick" data-kind="${escapeHtml(r.kind)}" data-value="${escapeHtml(r.value)}" data-search-index="${i}">
           <span class="search-hit-text">
             <span class="search-hit-title">${escapeHtml(r.title)}</span>
-            <span class="search-hit-sub tabular">${escapeHtml(r.sub)}${r.citiesDiffer ? `, ${escapeHtml(t(lang, "search.citiesDiffer"))}` : ""}</span>
+            <span class="search-hit-sub tabular">${escapeHtml(r.sub)}${r.condition && r.condition !== "clean" ? `, ${escapeHtml(t(lang, "search.condition", { condition: r.condition }))}` : ""}${r.citiesDiffer ? `, ${escapeHtml(t(lang, "search.citiesDiffer"))}` : ""}</span>
           </span>
           <span class="search-hit-verdicts">${renderVerdictChip(r.seattle.stream, "SEA", lang)}${renderVerdictChip(r.portland.stream, "PDX", lang)}</span>
         </button>
@@ -344,6 +352,34 @@ export function renderRuleCitations(citations, lang = "en") {
     <ul class="rule-cite-list">${items}</ul>
     <p class="rule-source tabular">${escapeHtml(t(lang, "cites.fieldsNote", { source, date: RULES_SNAPSHOT_META.lastVerifiedDate }))}</p>
   </div>`;
+}
+
+/**
+ * Persistent prompt shown in place of the verdict, gauge and simulation when
+ * the item identity is unresolved. The check-digit math stays visible above
+ * this panel; only the routing answer is withheld. Offers a path to recover:
+ * pick a material, or adopt the catalog item when the barcode matched one.
+ */
+export function renderIdentificationPrompt(block, vm, lang = "en") {
+  const kind = block && block.kind ? block.kind : "unknown";
+  const heading = t(lang, `identify.${kind}`);
+  const assessment = vm.assessment;
+  const catalogProduct = assessment && assessment.catalogProduct ? assessment.catalogProduct : null;
+  const actions = [
+    `<button type="button" class="text-btn identify-action" data-action="identify-choose-material">${escapeHtml(t(lang, "identify.chooseMaterial"))}</button>`
+  ];
+  if (kind === "conflict" && catalogProduct) {
+    actions.push(
+      `<button type="button" class="text-btn identify-action" data-action="identify-use-catalog" data-upc="${escapeHtml(catalogProduct.upc)}">${escapeHtml(t(lang, "identify.useCatalog"))}</button>`
+    );
+  }
+  const issues = assessment && Array.isArray(assessment.issues) ? assessment.issues : [];
+  return `
+    <div class="identify-prompt" role="note" aria-label="${escapeHtml(t(lang, "identify.promptAria"))}">
+      <p class="identify-heading">${renderVerdictIcon("unknown", 20)} <strong>${escapeHtml(heading)}</strong></p>
+      ${renderIssueList(issues, lang)}
+      <div class="identify-actions">${actions.join("")}</div>
+    </div>`;
 }
 
 export function renderSingleEvaluation(ev, assessment, lang = "en") {
@@ -772,6 +808,66 @@ export function renderPrintReport(vm, batchResult, lang = "en") {
     ${batchBlock}
     <p class="print-foot">${escapeHtml(t(lang, "print.generated"))}</p>
   `;
+}
+
+/**
+ * Opening-screen practice block: one question, native button choices, and a
+ * polite feedback region. Before a guess only the question and choices show.
+ * After a guess both city bins are revealed with a one-line explanation and a
+ * "See saved rules" action that loads the item into the inspector. No score,
+ * no tracking: the round is transient state.
+ */
+export function renderPractice(view, lang = "en") {
+  if (!view) return "";
+  if (view.done) {
+    return `
+      <div class="practice-block practice-done">
+        <p class="practice-feedback" role="status">${escapeHtml(t(lang, "practice.done"))}</p>
+        <div class="practice-actions">
+          <button type="button" class="text-btn practice-btn" data-action="practice-reset">${escapeHtml(t(lang, "practice.reset"))}</button>
+          <a href="#guide-heading" class="text-btn practice-btn practice-guide-link">${escapeHtml(t(lang, "nav.guide"))}</a>
+        </div>
+      </div>`;
+  }
+  const round = view.round;
+  const revealed = view.selected !== null;
+  const isCorrect = revealed && view.selected === view.correctStream;
+  const choices = round.choices
+    .map((stream) => {
+      const v = verdictFor(stream, lang);
+      const chosen = revealed && view.selected === stream;
+      const isAnswer = revealed && stream === view.correctStream;
+      const cls = ["practice-choice"];
+      if (chosen) cls.push(isCorrect ? "is-correct" : "is-wrong");
+      if (isAnswer && !chosen) cls.push("is-answer");
+      return `<button type="button" class="${cls.join(" ")}" data-action="practice-answer" data-stream="${escapeHtml(stream)}"${revealed ? " disabled" : ""} aria-pressed="${chosen ? "true" : "false"}">${renderVerdictIcon(v.key, 15)}<span>${escapeHtml(v.word)}</span></button>`;
+    })
+    .join("");
+  let feedback = "";
+  if (revealed) {
+    const seaLabel = view.seaBin ? t(lang, "practice.revealSea", { bin: verdictFor(view.seaBin, lang).word }) : "";
+    const pdxLabel = view.pdxBin ? t(lang, "practice.revealPdx", { bin: verdictFor(view.pdxBin, lang).word }) : "";
+    feedback = `
+      <div class="practice-feedback" role="status">
+        <p class="practice-verdict ${isCorrect ? "is-correct" : "is-wrong"}">${escapeHtml(t(lang, isCorrect ? "practice.correct" : "practice.tryAgain"))}</p>
+        <p class="practice-bins tabular">${escapeHtml(seaLabel)} / ${escapeHtml(pdxLabel)}</p>
+        <p class="practice-why">${escapeHtml(t(lang, round.whyKey))}</p>
+      </div>`;
+  }
+  const actions = revealed
+    ? `<div class="practice-actions">
+        <button type="button" class="text-btn practice-btn" data-action="practice-next">${escapeHtml(t(lang, "practice.next"))}</button>
+        <button type="button" class="text-btn practice-btn" data-action="inspect-reference-item" data-item="${escapeHtml(view.itemId)}">${escapeHtml(t(lang, "practice.rules"))}</button>
+      </div>`
+    : "";
+  return `
+    <div class="practice-block">
+      <p class="practice-question" id="practice-question">${escapeHtml(t(lang, round.questionKey))}</p>
+      <div class="practice-choices" role="group" aria-labelledby="practice-question">${choices}</div>
+      ${feedback}
+      ${actions}
+      <a href="#item-search" class="practice-find" data-action="practice-find">${escapeHtml(t(lang, "practice.find"))}</a>
+    </div>`;
 }
 
 export function renderShortcutList(singleKeyOn = true, lang = "en") {

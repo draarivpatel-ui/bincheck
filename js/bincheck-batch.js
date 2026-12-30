@@ -18,6 +18,7 @@ import {
   assessEvidence,
   normalizeMaterialToken,
   parseResinCode,
+  inspectionBlocker,
   VALID_CONDITIONS,
   CITY_IDS
 } from "./bincheck-validate.js";
@@ -879,6 +880,7 @@ export function inspectBatch(rows = []) {
     const issues = assessment.issues;
     const hasError = issues.some((entry) => entry.severity === "error");
     const identified = assessment.basis !== "FALLBACK_DEFAULT";
+    const blocker = inspectionBlocker(assessment);
 
     const barcodeCheck = assessment.query.barcode ? validateBarcodeCheckDigit(assessment.query.barcode) : null;
     const barcodeOnlyInvalid =
@@ -887,6 +889,12 @@ export function inspectBatch(rows = []) {
     let errorIssues = [];
     if (hasError) {
       errorIssues = issues.filter((entry) => entry.severity === "error");
+    } else if (blocker && blocker.kind === "conflict") {
+      // A catalog barcode paired with a conflicting material is never routed:
+      // the row is an error with no city decisions until the item is confirmed.
+      errorIssues = issues
+        .filter((entry) => entry.code === "BARCODE_MATERIAL_CONFLICT")
+        .map((entry) => ({ ...entry, severity: "error" }));
     } else if (!identified && !assessment.query.barcode) {
       errorIssues = [{ code: "EMPTY_ROW", severity: "error", field: "item", message: "Row has no barcode, material, or resin code.", params: {} }];
     } else if (barcodeOnlyInvalid) {

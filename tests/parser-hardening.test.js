@@ -606,7 +606,7 @@ test("batch: an extra unrecognized column never downgrades a named header into d
     const parsed = parseBatchCsv(text);
     assert.equal(parsed.hasHeader, false, JSON.stringify(text));
   }
-  const sparseVerdicts = runBatchFromCsv("upc,,,clean,x\n041220576463,,,liquid-full,bottle\n041220576463,glass-jar-bottle,,broken,jar\n");
+  const sparseVerdicts = runBatchFromCsv("upc,,,clean,x\n041220576463,,,liquid-full,bottle\n041220794386,glass-jar-bottle,,broken,jar\n");
   assert.equal(sparseVerdicts.rows[0].status, "ERROR", "the malformed first row fails loudly");
   assert.equal(sparseVerdicts.rows[1].cities["seattle-wa"].stream, "SPLIT_DISPOSAL", "liquid-full condition survives positional parsing");
   assert.equal(sparseVerdicts.rows[2].cities["portland-or"].stream, "TRASH_CART", "broken glass stays out of the recycle cart");
@@ -758,12 +758,13 @@ test("batch: sparse header stays row-1 pure, preserves named material, and fails
 
   // Named material after a sparse condition header is preserved even when
   // the unmapped "clean" cell holds the neutral default word "clean".
-  // (Status is WARN because the PET bottle barcode conflicts with PS foam.)
+  // The PET bottle barcode conflicts with the PS foam material, so the row
+  // is a blocked conflict: ERROR with no city decisions, never a verdict.
   const foam = runBatchFromCsv("barcode,,,clean,condition,material\n041220576463,,,clean,,resin-6-ps-foam\n");
   assert.equal(foam.parse.hasHeader, true);
-  assert.equal(foam.rows[0].status, "WARN");
-  assert.equal(foam.rows[0].cities["seattle-wa"].stream, "TRASH_CART");
-  assert.equal(foam.rows[0].cities["portland-or"].stream, "TRASH_CART");
+  assert.equal(foam.rows[0].status, "ERROR");
+  assert.equal(foam.rows[0].cities, null);
+  assert.ok(foam.rows[0].issues.some((entry) => entry.code === "BARCODE_MATERIAL_CONFLICT"));
 
   // For inputs that pass all file-level checks (byte limit, binary sniffing,
   // and text encoding), valid CSV rows past BATCH_LIMITS.maxRows never alter

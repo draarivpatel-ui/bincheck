@@ -16,7 +16,8 @@ import {
   VALID_CONDITIONS,
   MATERIAL_IDS,
   assessEvidence,
-  encodeShareHash
+  encodeShareHash,
+  inspectionBlocker
 } from "../js/bincheck-validate.js";
 import { runBatchFromCsv, runBatchFromBytes, SAMPLE_BATCH_CSV } from "../js/bincheck-batch.js";
 import {
@@ -46,6 +47,37 @@ import {
 import { HOUSEHOLD_REFERENCE_ITEMS } from "../js/bincheck-reference-set.js";
 
 export const MAX_CART_ITEMS = 50;
+
+/**
+ * The three opening-screen practice rounds. Each names a reference-set item
+ * and the city the question asks about. The correct answer is never typed
+ * here: it is read from state.referenceResult.items by id and city, using
+ * guideBin, so a drifted snapshot hides the practice block instead of
+ * teaching a wrong answer. Distractors are the other plausible streams.
+ */
+export const PRACTICE_ROUNDS = Object.freeze([
+  Object.freeze({
+    itemId: "glass-salsa-jar",
+    city: "portland-or",
+    questionKey: "practice.jar",
+    whyKey: "practice.whyJar",
+    choices: Object.freeze(["GLASS_BIN", "RECYCLE_CART", "TRASH_CART"])
+  }),
+  Object.freeze({
+    itemId: "ldpe-grocery-bag",
+    city: "seattle-wa",
+    questionKey: "practice.film",
+    whyKey: "practice.whyFilm",
+    choices: Object.freeze(["TRASH_CART", "RECYCLE_CART", "SPECIAL_DROPOFF"])
+  }),
+  Object.freeze({
+    itemId: "battery-phone-lithium",
+    city: "seattle-wa",
+    questionKey: "practice.battery",
+    whyKey: "practice.whyBattery",
+    choices: Object.freeze(["SPECIAL_DROPOFF", "RECYCLE_CART", "TRASH_CART"])
+  })
+]);
 
 export const SHORTCUTS = Object.freeze([
   Object.freeze({ key: "/", id: "focus-barcode", description: "Focus the barcode field" }),
@@ -90,6 +122,8 @@ export function createInitialState(overrides = {}) {
     singleKeyShortcuts: true,
     language: "en",
     notice: "",
+    practiceRound: 0,
+    practiceSelected: null,
     ...overrides
   };
 }
@@ -137,10 +171,18 @@ export function reduce(state, action) {
         next.notice = t(lang, "notice.matchedProduct", { name: lookup.product.productName });
       } else if (barcode === "") {
         next.notice = t(lang, "notice.barcodeCleared");
-      } else if (!lookup.validation.valid) {
-        next.notice = t(lang, "notice.barcodeRejected", { reason: reasonText(lookup.validation) });
       } else {
-        next.notice = t(lang, "notice.barcodeNotInCatalog");
+        // A nonempty code that is invalid or absent from the catalog must never
+        // inherit the previous item's material, resin or condition: that stale
+        // pair is what made a battery scan recommend the recycling cart.
+        next.materialId = "";
+        next.resinCode = null;
+        next.condition = "clean";
+        if (!lookup.validation.valid) {
+          next.notice = t(lang, "notice.barcodeRejected", { reason: reasonText(lookup.validation) });
+        } else {
+          next.notice = t(lang, "notice.barcodeNotInCatalog");
+        }
       }
       return next;
     }
@@ -177,6 +219,41 @@ export function reduce(state, action) {
         return state;
       }
       return { ...state, condition: action.condition, notice: "" };
+    }
+    case "PICK_SEARCH_RESULT": {
+      // One atomic pick from the search list: replace every item field
+      // together, keep city and language, and clear any pending
+      // identification prompt. `hit` is { kind, value, query } where query is
+      // the fresh normalized query the search returned for this hit.
+      const hit = action.hit;
+      if (!hit || typeof hit !== "object" || !hit.query || typeof hit.query !== "object") {
+        return state;
+      }
+      const query = hit.query;
+      const next = { ...state, draftBarcode: null, notice: "" };
+      if (hit.kind === "barcode" && typeof query.barcode === "string" && query.barcode !== "") {
+        const lookup = lookupProductByBarcode(query.barcode);
+        if (lookup.found && lookup.product) {
+          next.barcode = query.barcode;
+          next.materialId = lookup.product.materialId;
+          next.resinCode = lookup.product.resinCode;
+        } else {
+          return state;
+        }
+      } else if (hit.kind === "material" && MATERIAL_IDS.includes(query.materialId)) {
+        next.barcode = "";
+        next.materialId = query.materialId;
+        next.resinCode = resinFromMaterial(query.materialId);
+      } else {
+        return state;
+      }
+      if (VALID_CONDITIONS.includes(query.condition)) {
+        next.condition = query.condition;
+      }
+      if (Number.isInteger(query.resinCode) && Object.hasOwn(RESIN_CODE_METADATA, query.resinCode)) {
+        next.resinCode = query.resinCode;
+      }
+      return next;
     }
     case "APPLY_DEMO": {
       const scenario = action.scenario;
@@ -272,11 +349,22 @@ export function reduce(state, action) {
         next.cascadeCounts = counts;
         next.workbenchPreset = null;
       }
-      if (hasBarcode && patch.barcode !== "" && !hasMaterial) {
+      if (hasBarcode && patch.barcode !== "") {
         const lookup = lookupProductByBarcode(patch.barcode);
         if (lookup.found && lookup.product) {
-          next.materialId = lookup.product.materialId;
-          next.resinCode = lookup.product.resinCode;
+          // A catalog hit adopts its own identifiers unless the link explicitly
+          // named a conflicting material, which stays visible as a conflict.
+          if (!hasMaterial) {
+            next.materialId = lookup.product.materialId;
+            next.resinCode = lookup.product.resinCode;
+          }
+        } else {
+          // An unmatched or invalid nonempty code in an old link must not keep
+          // the stale material, resin or condition the previous UI wrote next
+          // to it. Clear them so the resident confirms the item afresh.
+          next.materialId = "";
+          next.resinCode = null;
+          next.condition = "clean";
         }
       }
       if (Number.isInteger(patch.resinCode) && Object.hasOwn(RESIN_CODE_METADATA, patch.resinCode)) {
@@ -466,6 +554,28 @@ export function reduce(state, action) {
     case "SET_NOTICE": {
       return { ...state, notice: String(action.text ?? "").slice(0, 400) };
     }
+    case "PRACTICE_ANSWER": {
+      // Record a guess for the current round. Rejects unknown streams,
+      // duplicate answers and guesses past the last round. No score, no
+      // storage, no URL change: the round is transient session state only.
+      const round = PRACTICE_ROUNDS[state.practiceRound];
+      if (!round) return state;
+      if (!round.choices.includes(action.stream)) return state;
+      if (state.practiceSelected !== null) return state;
+      return { ...state, practiceSelected: action.stream, notice: "" };
+    }
+    case "PRACTICE_NEXT": {
+      if (state.practiceSelected === null) return state;
+      const nextRound = state.practiceRound + 1;
+      if (nextRound >= PRACTICE_ROUNDS.length) {
+        return { ...state, practiceRound: PRACTICE_ROUNDS.length, practiceSelected: null, notice: "" };
+      }
+      return { ...state, practiceRound: nextRound, practiceSelected: null, notice: "" };
+    }
+    case "PRACTICE_RESET": {
+      if (state.practiceRound === 0 && state.practiceSelected === null) return state;
+      return { ...state, practiceRound: 0, practiceSelected: null, notice: "" };
+    }
     case "CLEAR_NOTICE": {
       return state.notice === "" ? state : { ...state, notice: "" };
     }
@@ -513,25 +623,27 @@ export function selectViewModel(state) {
   };
   const activeCity = state.cityMode === "portland-or" ? "portland-or" : "seattle-wa";
   const rawAssessment = assessEvidence(query);
-  const rawComparison = compareJurisdictions(query);
-  const rawEvaluation = state.cityMode === "compare" ? null : evaluateItemDisposal({ ...query, city: activeCity });
+  const blocker = inspectionBlocker(rawAssessment);
+  const rawComparison = blocker ? null : compareJurisdictions(query);
+  const rawEvaluation = blocker || state.cityMode === "compare" ? null : evaluateItemDisposal({ ...query, city: activeCity });
   const statusSource = state.draftBarcode !== null ? state.draftBarcode : state.barcode;
   const rawCart = scoreCartBatch(state.batchItems, activeCity);
   const rawDiff = compareProfiles(state.municipalProfileA, state.municipalProfileB, state.municipalBasket);
   const rawCascade = runCascadeLab(state.cascadeCounts, { city: activeCity });
   const es = lang === "es";
   const assessment = es ? localizeAssessment(rawAssessment, lang) : rawAssessment;
-  const comparison = es ? localizeComparison(rawComparison, lang) : rawComparison;
-  const evaluation = es ? localizeEvaluation(rawEvaluation, lang) : rawEvaluation;
+  const comparison = rawComparison ? (es ? localizeComparison(rawComparison, lang) : rawComparison) : null;
+  const evaluation = rawEvaluation ? (es ? localizeEvaluation(rawEvaluation, lang) : rawEvaluation) : null;
   const cartSummary = es ? localizeCartSummary(rawCart, lang) : rawCart;
   const workbench = {
     diff: es ? localizeDiff(rawDiff, lang) : rawDiff,
     cascade: es ? localizeCascadeLab(rawCascade, lang) : rawCascade,
     preset: state.workbenchPreset
   };
-  const shown = evaluation || comparison.seattle;
-  const liveSummary =
-    state.cityMode === "compare"
+  const shown = evaluation || (comparison ? comparison.seattle : null);
+  const liveSummary = blocker
+    ? t(lang, `identify.${blocker.kind}`)
+    : state.cityMode === "compare"
       ? t(lang, "live.compare", {
           item: comparison.itemTitle,
           rel: t(lang, comparison.sameStream ? "live.compare.same" : "live.compare.diff"),
@@ -554,12 +666,51 @@ export function selectViewModel(state) {
     assessment,
     comparison,
     evaluation,
+    identificationBlock: blocker,
     barcodeStatus: buildBarcodeStatus(statusSource, lang),
     barcodeCheck: statusSource && String(statusSource).trim() !== "" ? validateBarcodeCheckDigit(statusSource) : null,
     cartSummary,
     workbench,
     liveSummary,
     shareHash: encodeShareHash(state)
+  };
+}
+
+/**
+ * Derives the opening-screen practice block from state. Returns null when the
+ * practice should be hidden: the reference check failed, the current round's
+ * item has no exact guideBin answer in the asked city, or the engine disagrees
+ * with the saved rule. The correct answer is read from referenceResult, never
+ * from a typed key.
+ */
+export function selectPracticeView(state) {
+  const reference = state.referenceResult;
+  if (!reference || reference.error || !Array.isArray(reference.items)) return null;
+  const round = PRACTICE_ROUNDS[state.practiceRound];
+  if (!round) {
+    // All rounds complete: show the done state with a reset path.
+    return { done: true, round: null, selected: null, correctStream: null, seaBin: null, pdxBin: null, itemId: null };
+  }
+  const item = reference.items.find((entry) => entry.id === round.itemId);
+  if (!item) return null;
+  const cityRow = item.cities ? item.cities[round.city] : null;
+  if (!cityRow || !cityRow.covered || cityRow.guideBin === null) return null;
+  const otherCity = round.city === "seattle-wa" ? "portland-or" : "seattle-wa";
+  const otherRow = item.cities ? item.cities[otherCity] : null;
+  // The engine must agree with the saved rule, otherwise the practice would
+  // teach an answer the app itself contradicts.
+  if (cityRow.engineBin !== cityRow.guideBin) return null;
+  const seaBin = item.cities["seattle-wa"] && item.cities["seattle-wa"].covered ? item.cities["seattle-wa"].guideBin : null;
+  const pdxBin = item.cities["portland-or"] && item.cities["portland-or"].covered ? item.cities["portland-or"].guideBin : null;
+  return {
+    done: false,
+    round,
+    selected: state.practiceSelected,
+    correctStream: cityRow.guideBin,
+    seaBin,
+    pdxBin,
+    itemId: round.itemId,
+    otherCityBin: otherRow && otherRow.covered ? otherRow.guideBin : null
   };
 }
 

@@ -117,6 +117,8 @@ test("i18n: the only untranslated values are the known language-neutral set", ()
     "lang.es",
     "live.compare",
     "math.ean13",
+    "practice.revealPdx",
+    "practice.revealSea",
     "print.cityLine"
   ]);
 });
@@ -414,7 +416,7 @@ test("i18n: view model is identical for en except the language field", () => {
 /* ---------------- render layer in Spanish ---------------- */
 
 test("i18n: renderSingleEvaluation and renderComparisonView emit Spanish", () => {
-  const s = { ...createInitialState(), language: "es", materialId: "resin-6-ps-foam", resinCode: 6 };
+  const s = { ...createInitialState(), language: "es", barcode: "", materialId: "resin-6-ps-foam", resinCode: 6 };
   const vm = selectViewModel(s);
   const out = renderSingleEvaluation(vm.evaluation, vm.assessment, "es");
   assert.match(out, /Español|espum|Recicl|Depósito|Basura|Especial|Entrega/i);

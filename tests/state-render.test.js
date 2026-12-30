@@ -74,10 +74,15 @@ test("state: COMMIT_BARCODE explains a rejected check digit and an empty field",
   assert.equal(empty.notice, "Barcode cleared.");
 });
 
-test("state: COMMIT_BARCODE on a valid code outside the catalog keeps the chosen category", () => {
+test("state: COMMIT_BARCODE on a valid code outside the catalog clears the inherited category", () => {
   const s = reduce(createInitialState({ materialId: "resin-5-pp", resinCode: 5 }), { type: "COMMIT_BARCODE", raw: "036000291452" });
-  assert.equal(s.materialId, "resin-5-pp");
+  assert.equal(s.materialId, "", "an uncatalogued code must not inherit the previous material");
+  assert.equal(s.resinCode, null);
   assert.match(s.notice, /not in the demo catalog/);
+  const vm = selectViewModel(s);
+  assert.ok(vm.identificationBlock, "no verdict while the item is unidentified");
+  assert.equal(vm.identificationBlock.kind, "unknown");
+  assert.equal(vm.evaluation, null);
 });
 
 test("state: TYPE_BARCODE stores a capped draft without committing", () => {

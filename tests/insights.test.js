@@ -43,7 +43,7 @@ test("verdicts: every stream the engine can return maps to a named verdict and i
 });
 
 test("search: matches every term, ranks title hits first, and carries both cities' engine verdicts", () => {
-  assert.deepEqual(searchItems("   "), { query: "", total: 0, results: [], partial: false });
+  assert.deepEqual(searchItems("   "), { query: "", total: 0, results: [], partial: false, condition: null, exception: null });
   assert.equal(searchItems("zzqx nothing").total, 0);
   const pellegrino = searchItems("san pellegrino");
   assert.equal(pellegrino.results[0].kind, "barcode");

@@ -70,6 +70,30 @@ function issue(code, severity, field, message, params) {
   return entry;
 }
 
+/**
+ * Shared inspection blocker. Returns null when the evidence is strong enough
+ * to route, or { kind } when the item identity is unresolved and no bin may be
+ * recommended:
+ *   "conflict"  the catalog names one material but a different one was supplied
+ *   "invalid"   the barcode failed its check digit and nothing else identifies the item
+ *   "unknown"   the barcode is valid but uncatalogued and nothing else identifies the item
+ * A FALLBACK_DEFAULT with no barcode at all is also "unknown": there is nothing
+ * to route. Callers use this before evaluating so a misleading verdict is never
+ * shown, scored, exported or printed.
+ */
+export function inspectionBlocker(assessment) {
+  if (!assessment || typeof assessment !== "object") return null;
+  const issues = Array.isArray(assessment.issues) ? assessment.issues : [];
+  if (issues.some((entry) => entry.code === "BARCODE_MATERIAL_CONFLICT")) {
+    return { kind: "conflict" };
+  }
+  if (assessment.basis === "FALLBACK_DEFAULT") {
+    const invalid = issues.some((entry) => entry.code === "BARCODE_INVALID");
+    return { kind: invalid ? "invalid" : "unknown" };
+  }
+  return null;
+}
+
 export function normalizeMaterialToken(token) {
   const cleaned = String(token ?? "")
     .trim()
@@ -171,7 +195,7 @@ export function assessEvidence(raw = {}) {
       const lookup = lookupProductByBarcode(query.barcode);
       catalogProduct = lookup.product;
       if (!catalogProduct) {
-        issues.push(issue("BARCODE_NOT_IN_CATALOG", "info", "barcode", "Valid barcode, but it is not in the demo catalog. The rule uses your selected category."));
+        issues.push(issue("BARCODE_NOT_IN_CATALOG", "info", "barcode", "Valid barcode, but it is not in the demo catalog. Choose a material category to identify the item."));
       }
     }
   }
@@ -186,7 +210,7 @@ export function assessEvidence(raw = {}) {
   } else if (catalogProduct && hasMaterial) {
     conflict = true;
     basis = "USER_CATEGORY";
-    issues.push(issue("BARCODE_MATERIAL_CONFLICT", "warning", "materialId", `The catalog lists this barcode as ${catalogProduct.materialId}, but ${query.materialId} was selected. The selected category is used.`, { catalog: catalogProduct.materialId, selected: query.materialId }));
+    issues.push(issue("BARCODE_MATERIAL_CONFLICT", "warning", "materialId", `The catalog lists this barcode as ${catalogProduct.materialId}, but ${query.materialId} was selected. Confirm which item this is before a bin is recommended.`, { catalog: catalogProduct.materialId, selected: query.materialId }));
   } else if (hasMaterial) {
     basis = "USER_CATEGORY";
   } else if (hasResin) {

@@ -4,7 +4,7 @@ import { BATCH_LIMITS, batchResultToCsv, batchResultToJson } from "../js/binchec
 import { buildInspectionReport, inspectionReportToCsv, inspectionReportToJson } from "../js/bincheck-report.js";
 import { runBenchmark, benchmarkToJson } from "../js/bincheck-benchmark.js";
 import { runReferenceCheck } from "../js/bincheck-reference-set.js";
-import { createInitialState, reduce, selectViewModel, resolveShortcut } from "./state.js";
+import { createInitialState, reduce, selectViewModel, selectPracticeView, resolveShortcut } from "./state.js";
 import {
   renderSingleEvaluation,
   renderComparisonView,
@@ -16,6 +16,8 @@ import {
   renderShortcutList,
   renderSearchResults,
   renderImpact,
+  renderIdentificationPrompt,
+  renderPractice,
   escapeHtml
 } from "./render.js";
 import { searchItems, computeContaminationImpact } from "./insights.js";
@@ -217,7 +219,8 @@ export function createApp({ document: doc, window: win, deps = {} }) {
     auditVerifyOutput: doc.getElementById("audit-verify-output"),
     selftestOutput: doc.getElementById("selftest-output"),
     referenceOutput: doc.getElementById("reference-output"),
-    heroReferenceLine: doc.getElementById("hero-reference-line")
+    heroReferenceLine: doc.getElementById("hero-reference-line"),
+    practiceContainer: doc.getElementById("practice-container")
   };
   const cascadeSliders = [...doc.querySelectorAll("[data-cascade]")];
   const cascadeValueEls = new Map(
@@ -251,6 +254,7 @@ export function createApp({ document: doc, window: win, deps = {} }) {
   let renderedSingleKey = null;
   let renderedLang = null;
   let searchQuery = "";
+  let lastSearchResult = null;
   const i18nNodes = captureI18nNodes(doc);
   const metaDescription = doc.querySelector ? doc.querySelector('meta[name="description"]') : null;
   const metaDescriptionEn = metaDescription ? metaDescription.getAttribute("content") : null;
@@ -387,6 +391,7 @@ export function createApp({ document: doc, window: win, deps = {} }) {
   function renderSearch() {
     const lang = state.language;
     const result = searchItems(searchQuery, { lang });
+    lastSearchResult = result;
     els.searchResults.innerHTML = renderSearchResults(result, lang);
     els.searchCount.textContent = result.query
       ? t(lang, result.partial ? "search.closeMatches" : "search.matches", { n: result.total })
@@ -487,8 +492,9 @@ export function createApp({ document: doc, window: win, deps = {} }) {
     els.barcodeInput.setAttribute("aria-invalid", vm.barcodeStatus.invalid ? "true" : "false");
     els.barcodeMathStrip.innerHTML = renderBarcodeMathStrip(vm.barcodeCheck, lang);
 
-    els.evaluationOutput.innerHTML =
-      state.cityMode === "compare"
+    els.evaluationOutput.innerHTML = vm.identificationBlock
+      ? renderIdentificationPrompt(vm.identificationBlock, vm, lang)
+      : state.cityMode === "compare"
         ? renderComparisonView(vm.comparison, vm.assessment, lang)
         : renderSingleEvaluation(vm.evaluation, vm.assessment, lang);
     if (lastLive !== vm.liveSummary) {
@@ -496,7 +502,12 @@ export function createApp({ document: doc, window: win, deps = {} }) {
       els.resultLive.textContent = vm.liveSummary;
     }
 
-    renderImpactPanel(vm);
+    if (vm.identificationBlock) {
+      els.impactOutput.innerHTML = "";
+      els.impactItemLabel.textContent = "";
+    } else {
+      renderImpactPanel(vm);
+    }
 
     const cart = renderCart(vm.cartSummary, lang);
     els.batchBadge.className = cart.badgeClass;
@@ -540,6 +551,9 @@ export function createApp({ document: doc, window: win, deps = {} }) {
     els.auditVerifyOutput.innerHTML = renderAuditVerify(state.auditResult, lang);
     els.selftestOutput.innerHTML = renderSelfTests(state.selfTestResult, lang);
     els.referenceOutput.innerHTML = renderReferenceCheck(state.referenceResult, lang);
+    if (els.practiceContainer) {
+      els.practiceContainer.innerHTML = renderPractice(selectPracticeView(state), lang);
+    }
     const reference = state.referenceResult;
     const heroLineReady = Boolean(reference && !reference.error);
     if (els.heroReferenceLine) {
@@ -675,6 +689,11 @@ export function createApp({ document: doc, window: win, deps = {} }) {
     return `${base}${vm.shareHash}`;
   }
 
+  /** True when the item identity is unresolved and no verdict may be shown or exported. */
+  function identificationBlocked() {
+    return Boolean(selectViewModel(state).identificationBlock);
+  }
+
   async function copyShareLink() {
     const url = currentShareUrl();
     try {
@@ -802,7 +821,7 @@ export function createApp({ document: doc, window: win, deps = {} }) {
         sweep();
         break;
       case "add-to-cart":
-        dispatch({ type: "ADD_TO_CART" });
+        if (!identificationBlocked()) dispatch({ type: "ADD_TO_CART" });
         break;
       case "goto-batch": {
         const heading = doc.getElementById("batch-csv-heading");
@@ -816,10 +835,10 @@ export function createApp({ document: doc, window: win, deps = {} }) {
         runBenchmarkNow();
         break;
       case "print-report":
-        printWithMode("report");
+        if (!identificationBlocked()) printWithMode("report");
         break;
       case "download-report":
-        exportItemReport("json");
+        if (!identificationBlocked()) exportItemReport("json");
         break;
       case "open-help":
         openHelp();
@@ -897,7 +916,7 @@ export function createApp({ document: doc, window: win, deps = {} }) {
         sweep();
         break;
       case "add-cart":
-        dispatch({ type: "ADD_TO_CART" });
+        if (!identificationBlocked()) dispatch({ type: "ADD_TO_CART" });
         break;
       case "clear-cart":
         dispatch({ type: "CLEAR_CART" });
@@ -922,10 +941,10 @@ export function createApp({ document: doc, window: win, deps = {} }) {
         exportBatch("json");
         break;
       case "export-report-csv":
-        exportItemReport("csv");
+        if (!identificationBlocked()) exportItemReport("csv");
         break;
       case "export-report-json":
-        exportItemReport("json");
+        if (!identificationBlocked()) exportItemReport("json");
         break;
       case "run-benchmark":
         runBenchmarkNow();
@@ -995,14 +1014,50 @@ export function createApp({ document: doc, window: win, deps = {} }) {
         runSelfTestsNow();
         break;
       case "copy-link":
-        copyShareLink();
+        if (!identificationBlocked()) copyShareLink();
         break;
       case "print-report":
-        printWithMode("report");
+        if (!identificationBlocked()) printWithMode("report");
         break;
       case "print-guide":
         printWithMode("guide");
         break;
+      case "identify-choose-material":
+        if (els.materialSelect) els.materialSelect.focus();
+        break;
+      case "practice-answer":
+        dispatch({ type: "PRACTICE_ANSWER", stream: actionEl.getAttribute("data-stream") });
+        break;
+      case "practice-next": {
+        dispatch({ type: "PRACTICE_NEXT" });
+        // Move focus to the next question for keyboard and screen-reader users.
+        if (els.practiceContainer && typeof els.practiceContainer.querySelector === "function") {
+          const nextQuestion = els.practiceContainer.querySelector(".practice-question");
+          if (nextQuestion && typeof nextQuestion.focus === "function") {
+            nextQuestion.setAttribute("tabindex", "-1");
+            nextQuestion.focus();
+          }
+        }
+        break;
+      }
+      case "practice-reset":
+        dispatch({ type: "PRACTICE_RESET" });
+        break;
+      case "practice-find": {
+        const searchInput = doc.getElementById("item-search");
+        if (searchInput && typeof searchInput.focus === "function") {
+          searchInput.focus();
+        }
+        break;
+      }
+      case "identify-use-catalog": {
+        const upc = actionEl.getAttribute("data-upc");
+        if (upc) {
+          dispatch({ type: "COMMIT_BARCODE", raw: upc });
+          sweep();
+        }
+        break;
+      }
       case "open-help":
         openHelp();
         break;
@@ -1016,13 +1071,21 @@ export function createApp({ document: doc, window: win, deps = {} }) {
         stopCamera();
         break;
       case "search-pick": {
-        const kind = actionEl.getAttribute("data-kind");
-        const value = actionEl.getAttribute("data-value");
-        if (kind === "barcode") {
-          dispatch({ type: "COMMIT_BARCODE", raw: value });
-        } else if (kind === "material") {
-          dispatch({ type: "SELECT_MATERIAL", materialId: value });
-          dispatch({ type: "SET_CONDITION", condition: "clean" });
+        const indexAttr = actionEl.getAttribute("data-search-index");
+        const index = indexAttr !== null ? Number(indexAttr) : null;
+        const hit = lastSearchResult && Number.isInteger(index) ? lastSearchResult.results[index] : null;
+        if (hit && hit.query) {
+          dispatch({ type: "PICK_SEARCH_RESULT", hit: { kind: hit.kind, value: hit.value, query: hit.query } });
+        } else {
+          // Fallback for stale markup without a cached result: resolve by value.
+          const kind = actionEl.getAttribute("data-kind");
+          const value = actionEl.getAttribute("data-value");
+          if (kind === "barcode") {
+            dispatch({ type: "COMMIT_BARCODE", raw: value });
+          } else if (kind === "material") {
+            dispatch({ type: "SELECT_MATERIAL", materialId: value });
+            dispatch({ type: "SET_CONDITION", condition: "clean" });
+          }
         }
         sweep();
         const heading = doc.getElementById("result-panel-card");

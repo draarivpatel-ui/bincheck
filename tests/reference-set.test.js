@@ -280,7 +280,7 @@ test("reference UI: the check runs on load, so the panel and the hero line never
   const { app, el } = boot();
   const out = el("reference-output").innerHTML;
   assert.match(out, /Household reference check|Computed in this tab/);
-  for (const phrase of ["96 of 96 (100.0%)", "36 of 96 (37.5%)", "62.5", "0.0 per 100 (0 of 104)", "26.9 per 100 (28 of 104)", "Not named by the rules snapshot"]) {
+  for (const phrase of ["96 of 96 (100.0%)", "36 of 96 (37.5%)", "62.5", "0.0 per 100 (0 of 104)", "26.9 per 100 (28 of 104)", "Not scored by the saved rules"]) {
     assert.ok(out.includes(phrase), `panel lacks "${phrase}"`);
   }
   assert.equal((out.match(/data-action="inspect-reference-item"/g) || []).length, 60);

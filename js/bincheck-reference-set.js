@@ -473,7 +473,7 @@ export function referenceCheckToText(result, { limit = 5 } = {}) {
   lines.push("BinCheck household reference check");
   lines.push(`Reference set: ${meta.items} everyday household items x ${meta.cities} cities (rules verified ${meta.rulesSnapshot.lastVerifiedDate})`);
   lines.push(
-    `Coverage: ${coverage.coveredItems} items have a published-rule answer in both cities, ${coverage.partiallyCoveredItems} in one city, and ${coverage.notCoveredItems} are not named by the rules snapshot and are never scored.`
+    `Coverage: ${coverage.coveredItems} items have a published-rule answer in both cities, ${coverage.partiallyCoveredItems} in one city, and ${coverage.notCoveredItems} are not scored by the saved rules.`
   );
   lines.push(`Checks: ${totals.binChecks} name the exact bin, ${totals.cartChecks} say whether the item belongs in the recycling cart, ${coverage.uncoveredCityChecks} are not covered.`);
   lines.push("");
@@ -489,7 +489,7 @@ export function referenceCheckToText(result, { limit = 5 } = {}) {
   lines.push(`Items the two cities sort differently: ${totals.citiesDifferItems}`);
   if (coverage.notCovered.length > 0) {
     lines.push("");
-    lines.push("Not named by the rules snapshot (not scored):");
+    lines.push("Not scored by the saved rules:");
     for (const label of coverage.notCovered) {
       lines.push(`  - ${label}`);
     }
