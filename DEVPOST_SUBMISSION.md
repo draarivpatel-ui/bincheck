@@ -1,6 +1,6 @@
 # BinCheck Devpost submission text
 
-Paste-ready sections for the Devpost project page. Every number in this file was measured on 2026-12-29 (Central time) and matches the README. The table at the end names the command behind each number. Rerun those commands before pasting if the code changes.
+Paste-ready sections for the Devpost project page. Every number in this file was measured on 2026-12-29 (UTC) and matches the README. The table at the end names the command behind each number. Rerun those commands before pasting if the code changes.
 
 Before you paste, read the first-person sentences and make them yours. This file does not name the event you are submitting to, and the README links no recorded demo video, so add both in the Devpost form. Read the limits section under Accomplishments before pasting it, because the better fix is to update the rules snapshot and then shorten that section.
 
@@ -49,7 +49,7 @@ The rules are a dated snapshot of the two cities' published pages, dated 2026-12
 
 ## Accomplishments
 
-- **612 automated tests and 180 headless browser checks pass**, in English and in Spanish, at a desktop, a tablet and a phone width.
+- **645 automated tests and 180 headless browser checks pass**, in English and in Spanish, at a desktop, a tablet and a phone width.
 - **The engine agrees with the published rules on every scored reference check.** It names the published bin in 96 of 96 checks. A rule that trusts the resin stamp alone names it in 36 of 96.
 - **The benchmark reproduces.** It scores 35 cases across 70 city evaluations with 0 false positives and 0 false negatives, catches 3,024 of 3,024 single-digit barcode errors, and catches 226 of 245 adjacent digit swaps. Every swap it misses exchanges two digits that differ by 5, a known blind spot of the barcode's own check formula.
 - **Every city page the rules rest on was reachable on 2026-12-28.** All 8 pages answered HTTP 200 and carried their pinned phrases.
@@ -70,7 +70,7 @@ The rules are a dated snapshot of the two cities' published pages, dated 2026-12
 
 ## AI disclosure
 
-AI coding tools wrote most of the code and tests under human direction. The app applies saved rules locally.
+AI coding tools wrote most of the code and tests under solo human direction. The app applies saved rules locally.
 
 ## Built with
 
@@ -83,11 +83,11 @@ JavaScript, HTML, CSS and SVG, the Node.js built-in test runner, and headless Ch
 
 ## Where each number comes from
 
-Measured on 2026-12-29 (Central time) on Node v26.8.1.
+Measured on 2026-12-29 (UTC) on Node v26.8.1.
 
 | Number | Source |
 |---|---|
-| 612 automated tests passing | `npm test` |
+| 645 automated tests passing | `npm test` |
 | 180 headless Chromium checks passing at 1440x900, 820x1180 and 390x844 | `npm run audit` |
 | 28 in-page self-tests | `SELF_TESTS` in `js/bincheck-selftest.js`, run by the same file's `run` function |
 | 8 city pages answering HTTP 200 and carrying their phrases | `npm run verify:live` |

@@ -273,6 +273,7 @@ export function assessEvidence(raw = {}) {
  * Accepts { cityMode, barcode, materialId, resinCode, condition }.
  */
 export function encodeShareHash(state = {}) {
+  if (state == null) state = {};
   const parts = [];
   const add = (key, value) => {
     if (value !== undefined && value !== null && String(value) !== "") {

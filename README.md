@@ -121,7 +121,7 @@ bincheck/
 |   |-- run-reference-set.js      Household reference check CLI
 |   |-- verify-city-sources.js    Offline and live source verifier
 |   `-- browser-audit.mjs         Zero-dependency headless Chromium audit over CDP
-`-- tests/                        612 tests in twenty files, plus a stand-in DOM
+`-- tests/                        645 tests in 21 files, plus a stand-in DOM
 ```
 
 ## Running the tests
@@ -129,7 +129,7 @@ bincheck/
 Requires Node.js 18 or newer. There is nothing to install.
 
 ```bash
-npm test                    # node scripts/run-tests.mjs  (612 tests)
+npm test                    # node scripts/run-tests.mjs  (645 tests)
 npm run benchmark           # text report with latency
 node scripts/run-benchmark.js --json   # deterministic JSON report
 npm run reference           # household reference check, engine beside a resin-stamp-only rule
@@ -159,7 +159,7 @@ The suite covers the engine and GS1 math (45), the reducer, view model, share li
 
 ## AI disclosure
 
-AI coding tools wrote most of the code and tests under Aariv's direction; every recycling rule, benchmark figure, and offline source check is deterministic and verified by the automated test suite.
+AI coding tools wrote most of the code and tests under solo human direction. Every recycling rule, benchmark figure, and offline source check is deterministic and verified by the automated test suite.
 
 ## License
 

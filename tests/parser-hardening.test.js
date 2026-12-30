@@ -1158,3 +1158,10 @@ test("batch invariants: seeded CSV fuzz never throws and keeps error codes known
     assert.doesNotThrow(() => inspectBatch(parsed.rows));
   }
 });
+
+test("hash: encodeShareHash accepts null and undefined without throwing", () => {
+  for (const input of [null, undefined]) {
+    assert.doesNotThrow(() => encodeShareHash(input));
+    assert.equal(encodeShareHash(input), "");
+  }
+});

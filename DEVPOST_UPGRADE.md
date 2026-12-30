@@ -36,7 +36,7 @@ The calibration benchmark is the part I am proudest of. Its ground truth is not 
 | BinCheck naming the published bin | 96 of 96 |
 | Resin-stamp-only rule naming the published bin | 36 of 96 |
 | Items put in the recycling cart when the city says they do not belong | BinCheck 0 of 104, resin-stamp-only rule 28 of 104 |
-| Automated tests | 612 passing |
+| Automated tests | 645 passing |
 | Headless Chromium checks | 180 passing across 1440x900, 820x1180 and 390x844 |
 
 These numbers measure agreement with the published city rules, not accuracy at a real facility. No household testing has been done.

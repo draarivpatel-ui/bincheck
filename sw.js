@@ -1,5 +1,5 @@
 /* BinCheck offline shell. Network-first runtime assets with offline fallback. */
-const CACHE_NAME = "bincheck-offline-2026-12-03-v7";
+const CACHE_NAME = "bincheck-offline-2026-12-03-v8";
 const CORE_ASSETS = [
   "./",
   "./index.html",

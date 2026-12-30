@@ -491,3 +491,16 @@ test("42. scoreCartBatch accurately computes rounded averageRiskScore across mix
   assert.equal(batch.maxRiskScore, 25);
 });
 
+test("engine: resolveMaterialProfile and evaluateItemDisposal accept null and undefined without throwing", () => {
+  for (const input of [null, undefined]) {
+    assert.doesNotThrow(() => resolveMaterialProfile(input));
+    assert.doesNotThrow(() => evaluateItemDisposal(input));
+    const profile = resolveMaterialProfile(input);
+    assert.equal(profile.category, MATERIAL_CATEGORIES["resin-1-pet"]);
+    const disposal = evaluateItemDisposal(input);
+    assert.equal(disposal.city, "seattle-wa");
+    assert.equal(disposal.materialId, "resin-1-pet");
+    assert.equal(disposal.stream, "RECYCLE_CART");
+  }
+});
+

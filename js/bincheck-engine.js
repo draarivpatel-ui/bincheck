@@ -1005,6 +1005,7 @@ export function getContaminationTier(score) {
  * and optional condition modifier ("clean", "greasy", "liquid-full", "broken").
  */
 export function resolveMaterialProfile(query = {}) {
+  if (query == null) query = {};
   let barcodeResult = null;
   let resolvedProduct = null;
   let materialId = query.materialId || null;
@@ -1177,6 +1178,7 @@ export function buildRuleCitations(cityId, category) {
  * for a given item in either "seattle-wa" or "portland-or".
  */
 export function evaluateItemDisposal(query = {}) {
+  if (query == null) query = {};
   const cityId = query.city === "portland-or" ? "portland-or" : "seattle-wa";
   const cityMeta = SUPPORTED_CITIES[cityId];
   const { category, barcodeResult, resolvedProduct } = resolveMaterialProfile(query);
