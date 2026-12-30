@@ -55,7 +55,7 @@ When people guess and toss questionable items into their curbside cart ("wish-cy
 | Metric | Result |
 | --- | --- |
 | Scored cases | 35 (13 anchored cases plus 22 catalog barcodes), 70 city evaluations |
-| Curbside cart routing | TP 31, FP 0, FN 0, TN 39 (accuracy, precision and recall 100.0%) |
+| Curbside cart routing vs bundled rules snapshot | TP 31, FP 0, FN 0, TN 39 (100.0% agreement with snapshot, not field accuracy) |
 | Disposal stream accuracy | 60 of 60 |
 | Risk tier calibration | Low 26 all curbside; Moderate 6 split 3 curbside and 3 not; High 16 with 2 curbside and 14 not; Critical 22 all not curbside |
 | Barcode check digit | 32 valid and 32 corrupted codes all classified correctly |
