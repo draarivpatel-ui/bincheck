@@ -181,7 +181,7 @@ export function signedAuditToJson(signed, { generatedOn = null } = {}) {
 
 function guardFormula(value) {
   const text = String(value ?? "");
-  return /^[\s\u0085\u180E\u200B\u200C\u200D\u2060\uFEFF]*[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return /^[\s\u0085\u180E\u200B\u200C\u200D\u2060\uFEFF]*[=+\-@\t\r\uFF1D\uFF0B\uFF0D\uFF20]/.test(text) ? `'${text}` : text;
 }
 
 function csvCell(value) {

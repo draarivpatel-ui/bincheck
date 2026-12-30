@@ -464,3 +464,55 @@ test('batch csv neutralizes formula triggers behind invisible Unicode', async ()
   }] });
   assert.ok(csv.includes("'\u200B=cmd"), csv);
 });
+
+test('report csv neutralizes full-width Unicode formula triggers', () => {
+  const fullWidthTriggers = [
+    ["\uFF1D", "full-width equals U+FF1D"],
+    ["\uFF0B", "full-width plus U+FF0B"],
+    ["\uFF0D", "full-width minus U+FF0D"],
+    ["\uFF20", "full-width at U+FF20"]
+  ];
+  for (const [trigger, description] of fullWidthTriggers) {
+    const report = buildInspectionReport({ barcode: CATALOG_UPC });
+    const poisoned = {
+      ...report,
+      input: { ...report.input, barcode: `${trigger}1+1` }
+    };
+    const csv = inspectionReportToCsv(poisoned);
+    const barcodeLine = csv.split("\r\n").find((line) => line.startsWith("input,barcode,"));
+    assert.ok(barcodeLine.includes(`'${trigger}1+1`), `${description} direct: ${barcodeLine}`);
+
+    const poisonedWs = {
+      ...report,
+      input: { ...report.input, barcode: `  ${trigger}cmd` }
+    };
+    const csvWs = inspectionReportToCsv(poisonedWs);
+    const barcodeLineWs = csvWs.split("\r\n").find((line) => line.startsWith("input,barcode,"));
+    assert.ok(barcodeLineWs.includes(`'  ${trigger}cmd`), `${description} after whitespace: ${barcodeLineWs}`);
+
+    const poisonedInv = {
+      ...report,
+      input: { ...report.input, barcode: `\u200B${trigger}SUM(A1)` }
+    };
+    const csvInv = inspectionReportToCsv(poisonedInv);
+    const barcodeLineInv = csvInv.split("\r\n").find((line) => line.startsWith("input,barcode,"));
+    assert.ok(barcodeLineInv.includes(`'\u200B${trigger}SUM(A1)`), `${description} after invisible: ${barcodeLineInv}`);
+  }
+});
+
+test('report csv: normal numeric and text values pass through unmodified', () => {
+  const report = buildInspectionReport({ barcode: CATALOG_UPC });
+  const csv = inspectionReportToCsv(report);
+  const barcodeLine = csv.split("\r\n").find((line) => line.startsWith("input,barcode,"));
+  assert.ok(barcodeLine.includes(CATALOG_UPC), `normal barcode unprefixed: ${barcodeLine}`);
+  assert.ok(!barcodeLine.includes(`'${CATALOG_UPC}`), `normal barcode not prefixed: ${barcodeLine}`);
+
+  const numericReport = {
+    ...report,
+    input: { ...report.input, resinCode: 5 }
+  };
+  const numericCsv = inspectionReportToCsv(numericReport);
+  const resinLine = numericCsv.split("\r\n").find((line) => line.startsWith("input,resin_code,"));
+  assert.ok(resinLine.includes(",5,") || resinLine.endsWith(",5"), `numeric resin code unprefixed: ${resinLine}`);
+  assert.ok(!resinLine.includes("'5"), `numeric resin code not prefixed: ${resinLine}`);
+});

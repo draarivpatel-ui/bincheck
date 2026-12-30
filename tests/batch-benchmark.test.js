@@ -227,6 +227,58 @@ test("export: spreadsheet formula injection is neutralized in every exported cel
   }
 });
 
+test("export: full-width Unicode formula triggers are neutralized in batch CSV", () => {
+  const fullWidthTriggers = [
+    ["\uFF1D", "full-width equals U+FF1D"],
+    ["\uFF0B", "full-width plus U+FF0B"],
+    ["\uFF0D", "full-width minus U+FF0D"],
+    ["\uFF20", "full-width at U+FF20"]
+  ];
+  for (const [trigger, description] of fullWidthTriggers) {
+    // Direct trigger
+    const csvDirect = batchResultToCsv({ rows: [{
+      line: 1, label: `${trigger}1+1`, status: "ok", issues: [], evidenceBasis: "", confidence: 1,
+      itemTitle: "x", materialId: "m", cities: null
+    }] });
+    assert.ok(csvDirect.includes(`'${trigger}1+1`), `${description} direct: ${csvDirect}`);
+
+    // After leading whitespace
+    const csvWhitespace = batchResultToCsv({ rows: [{
+      line: 1, label: `  ${trigger}cmd`, status: "ok", issues: [], evidenceBasis: "", confidence: 1,
+      itemTitle: "x", materialId: "m", cities: null
+    }] });
+    assert.ok(csvWhitespace.includes(`'  ${trigger}cmd`), `${description} after whitespace: ${csvWhitespace}`);
+
+    // After leading invisible characters
+    const csvInvisible = batchResultToCsv({ rows: [{
+      line: 1, label: `\u200B${trigger}SUM(A1)`, status: "ok", issues: [], evidenceBasis: "", confidence: 1,
+      itemTitle: "x", materialId: "m", cities: null
+    }] });
+    assert.ok(csvInvisible.includes(`'\u200B${trigger}SUM(A1)`), `${description} after invisible: ${csvInvisible}`);
+  }
+});
+
+test("export: normal numeric and text values pass through batch CSV unmodified", () => {
+  const csv = batchResultToCsv({ rows: [{
+    line: 1, label: "hello world", status: "ok", issues: [], evidenceBasis: "", confidence: 0.95,
+    itemTitle: "Plastic bottle", materialId: "resin-1-pet", cities: null
+  }, {
+    line: 2, label: "42", status: "ok", issues: [], evidenceBasis: "", confidence: 1,
+    itemTitle: "x", materialId: "m", cities: null
+  }, {
+    line: 3, label: "3.14", status: "ok", issues: [], evidenceBasis: "", confidence: 1,
+    itemTitle: "x", materialId: "m", cities: null
+  }] });
+  const lines = csv.split("\r\n").filter(Boolean);
+  assert.ok(lines[1].includes("hello world"), `plain text unprefixed: ${lines[1]}`);
+  assert.ok(lines[1].includes("0.95"), `numeric confidence unprefixed: ${lines[1]}`);
+  assert.ok(lines[2].includes(",42,"), `integer label unprefixed: ${lines[2]}`);
+  assert.ok(lines[3].includes(",3.14,"), `decimal label unprefixed: ${lines[3]}`);
+  assert.ok(!lines[1].includes("'hello"), `plain text not prefixed: ${lines[1]}`);
+  assert.ok(!lines[2].includes("'42"), `integer not prefixed: ${lines[2]}`);
+  assert.ok(!lines[3].includes("'3.14"), `decimal not prefixed: ${lines[3]}`);
+});
+
 test("export: CSV and JSON exports are byte-identical across runs (deterministic)", () => {
   const a = runBatchFromCsv(SAMPLE_BATCH_CSV);
   const b = runBatchFromCsv(SAMPLE_BATCH_CSV);
