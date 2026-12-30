@@ -136,7 +136,7 @@ const CONDITION_PHRASES = Object.freeze([
   // liquid-full: multi-word phrases first so "half full" wins over "full"
   { condition: "liquid-full", phrases: ["half full", "half-full", "still full", "still a third full", "contains liquid", "with liquid", "leftover liquid", "full of liquid", "medio lleno", "media llena", "medio llena", "con liquido", "lleno de liquido", "llena de liquido", "aun contiene liquido", "todavia contiene liquido", "lleno", "llena"] },
   // greasy: food or grease soiling
-  { condition: "greasy", phrases: ["greasy", "grease", "oily", "food-soiled", "food soiled", "soiled", "grease-stained", "grasoso", "grasosa", "grasa", "aceitoso", "aceitosa", "manchado", "manchada", "manchado de grasa", "sucio de grasa", "sucia de grasa"] }
+  { condition: "greasy", phrases: ["greasy", "grease", "oily", "food-soiled", "food soiled", "soiled", "grease-stained", "grasoso", "grasosa", "grasiento", "grasienta", "grasa", "aceitoso", "aceitosa", "manchado", "manchada", "manchado de grasa", "sucio de grasa", "sucia de grasa"] }
 ]);
 
 const NEGATION_PREFIXES = Object.freeze(["un", "not", "no", "sin", "non"]);

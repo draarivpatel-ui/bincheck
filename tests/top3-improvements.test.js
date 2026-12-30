@@ -86,6 +86,47 @@ test("top3 #1: HYDRATE clears stale pairs from old links but keeps resin-only li
   assert.equal(selectViewModel(catalogOnly).identificationBlock, null);
 });
 
+test("top3 #1: HYDRATE does not re-apply a link resin code after an unmatched or invalid barcode clears identity", () => {
+  // Unmatched but valid barcode + resin code: the resin code must not resurrect
+  // a material pairing. The link stays blocked as unknown.
+  const unmatched = reduce(createInitialState(), {
+    type: "HYDRATE",
+    patch: { barcode: "036000291452", resinCode: 1 }
+  });
+  assert.equal(unmatched.materialId, "", "unmatched barcode + resin must leave materialId empty");
+  assert.equal(unmatched.resinCode, null, "unmatched barcode + resin must leave resinCode null");
+  const unmatchedVm = selectViewModel(unmatched);
+  assert.ok(unmatchedVm.identificationBlock, "unmatched barcode + resin must block");
+  assert.equal(unmatchedVm.identificationBlock.kind, "unknown");
+  assert.equal(unmatchedVm.evaluation, null, "no RECYCLE_CART verdict while blocked");
+
+  // Invalid barcode + resin code: same protection, blocked as invalid.
+  const invalid = reduce(createInitialState(), {
+    type: "HYDRATE",
+    patch: { barcode: "041220576464", resinCode: 1 }
+  });
+  assert.equal(invalid.materialId, "");
+  assert.equal(invalid.resinCode, null);
+  const invalidVm = selectViewModel(invalid);
+  assert.ok(invalidVm.identificationBlock, "invalid barcode + resin must block");
+  assert.equal(invalidVm.identificationBlock.kind, "invalid");
+  assert.equal(invalidVm.evaluation, null);
+
+  // Resin-only link (no barcode) still resolves normally.
+  const resinOnly = reduce(createInitialState(), { type: "HYDRATE", patch: { resinCode: 4 } });
+  assert.equal(resinOnly.materialId, "resin-4-ldpe-film");
+  assert.equal(resinOnly.resinCode, 4);
+  assert.equal(selectViewModel(resinOnly).identificationBlock, null);
+
+  // Catalog barcode + resin code keeps the existing override behavior.
+  const catalogResin = reduce(createInitialState(), {
+    type: "HYDRATE",
+    patch: { barcode: "041220576463", resinCode: 3 }
+  });
+  assert.equal(catalogResin.materialId, "resin-1-pet");
+  assert.equal(catalogResin.resinCode, 3);
+});
+
 test("top3 #1: blocked view model suppresses evaluation, comparison and live verdict", () => {
   const s = reduce(createInitialState(), { type: "COMMIT_BARCODE", raw: "036000291452" });
   const vm = selectViewModel(s);
@@ -214,6 +255,14 @@ test("top3 #2: parseSearchIntent detects conditions in EN and ES with negation",
   assert.equal(parseSearchIntent("food-soiled pizza box").exception.id, "soiledPizza");
   assert.equal(parseSearchIntent("frozen pizza box").exception.id, "frozenPizza");
   assert.equal(parseSearchIntent("caja de pizza congelada").exception.id, "frozenPizza");
+});
+
+test("top3 #2: parseSearchIntent detects grasiento and grasienta as greasy, negation still respected", () => {
+  assert.equal(parseSearchIntent("carton grasiento").condition, "greasy");
+  assert.equal(parseSearchIntent("carton grasienta").condition, "greasy");
+  // Negation still wins: sin grasa must not trigger greasy
+  assert.notEqual(parseSearchIntent("carton sin grasa").condition, "greasy");
+  assert.equal(parseSearchIntent("carton sin grasa").condition, null);
 });
 
 test("top3 #2: broken glass search resolves TRASH_CART in both cities, EN and ES", () => {

@@ -349,6 +349,7 @@ export function reduce(state, action) {
         next.cascadeCounts = counts;
         next.workbenchPreset = null;
       }
+      let barcodeClearedIdentity = false;
       if (hasBarcode && patch.barcode !== "") {
         const lookup = lookupProductByBarcode(patch.barcode);
         if (lookup.found && lookup.product) {
@@ -365,9 +366,13 @@ export function reduce(state, action) {
           next.materialId = "";
           next.resinCode = null;
           next.condition = "clean";
+          barcodeClearedIdentity = true;
         }
       }
-      if (Number.isInteger(patch.resinCode) && Object.hasOwn(RESIN_CODE_METADATA, patch.resinCode)) {
+      // A resin code riding along with a barcode that cleared the item identity
+      // must not resurrect a material pairing: the link is blocked until the
+      // resident picks a material, exactly like a bare unmatched barcode.
+      if (!barcodeClearedIdentity && Number.isInteger(patch.resinCode) && Object.hasOwn(RESIN_CODE_METADATA, patch.resinCode)) {
         next.resinCode = patch.resinCode;
         if (!hasMaterial && (!hasBarcode || patch.barcode === "")) {
           next.barcode = "";
