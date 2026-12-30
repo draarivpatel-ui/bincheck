@@ -44,14 +44,14 @@ test("classification: direct liquid-full category honors an explicit #2 resin st
 
 test("offline: service worker precaches every shipped runtime asset that exists", () => {
   const sw = read("sw.js");
-  assert.match(sw, /CACHE_NAME = "bincheck-offline-2026-12-03-v11"/);
+  assert.match(sw, /CACHE_NAME = "bincheck-offline-2026-12-30-v12"/);
   assert.ok(sw.includes('key.startsWith("bincheck-offline-")'), "activation must not delete other apps' caches");
   const assets = [...sw.matchAll(/"(\.\/[^"]+)"/g)].map((match) => match[1]).filter((asset) => asset !== "./");
   assert.ok(assets.length >= 20);
   for (const asset of assets) {
     assert.ok(fs.existsSync(path.join(ROOT, asset)), `${asset} missing`);
   }
-  for (const required of ["./index.html", "./styles.css", "./src/app.js", "./src/render.js", "./js/bincheck-engine.js", "./data/municipal-rules-2026.js", "./img/hero-materials.jpg"]) {
+  for (const required of ["./index.html", "./styles.css", "./src/app.js", "./src/render.js", "./js/bincheck-engine.js", "./data/municipal-rules-2026.js", "./img/hero-materials.jpg", "./img/hero-materials.png"]) {
     assert.ok(assets.includes(required), `${required} not precached`);
   }
 

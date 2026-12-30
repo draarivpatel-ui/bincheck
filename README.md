@@ -50,6 +50,7 @@ When people guess and toss questionable items into their curbside cart ("wish-cy
 | CO2e planning factors | EPA WARM-style avoided-emission factors per material, with a "BinCheck estimate" basis where WARM has no matching row | Each factor's basis is disclosed in the exported audit payload |
 | Cascade downtime and yield | Fixed illustrative stage tables, one per contaminant | The panel states the figures are planning values, not facility measurements |
 | Audit signature | HMAC-SHA-256 over canonical JSON using a key bundled with the app | Labeled a self-check integrity tag, not a third-party certificate |
+| Hero image (`img/hero-materials.png` and `img/hero-materials.jpg`) | Created for BinCheck on December 30, 2026 using OpenAI image generation and released under the [MIT License](./LICENSE) | The image alt text identifies the materials beside the recycling bin |
 
 ## Calibration benchmark
 
@@ -163,6 +164,8 @@ The suite covers the engine and GS1 math (45), the reducer, view model, share li
 ## AI disclosure
 
 AI coding tools wrote most of the code and tests. Every recycling rule, benchmark figure, and offline source check is deterministic and verified by the automated test suite.
+
+We used OpenAI image generation on December 30, 2026 to create an original flat lay of recycling materials for BinCheck. Both `img/hero-materials.png` and `img/hero-materials.jpg` are released under the repository's [MIT License](./LICENSE).
 
 ## License
 
